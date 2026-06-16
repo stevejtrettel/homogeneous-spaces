@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/strettel/Code/klein-movie/src/Transformations/scenes/eucTranslate/**)",
+      "Bash(find /Users/strettel/Code/klein-movie -type f -name \"*.js\" | xargs grep -l \"revolution\\\\|revolve\" | head -5)",
+      "Read(//Users/strettel/Code/klein-movie/**)"
+    ]
+  }
+}

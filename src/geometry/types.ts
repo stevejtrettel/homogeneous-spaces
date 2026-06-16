@@ -1,0 +1,51 @@
+import type { Vector3, Matrix3 } from 'three';
+
+/**
+ * Canonical representations live in the (dim + 1)-dimensional ambient space:
+ * a 2D geometry uses Vector3 / Matrix3 (ambient R^3), a 3D geometry uses
+ * Vector4 / Matrix4 (ambient R^4). The Geometry interface is therefore generic
+ * over the point type `P` and isometry type `I`; these aliases are the 2D
+ * defaults so existing 2D code reads `Geometry` unparameterized.
+ */
+export type Point = Vector3;
+export type Tangent = Vector3;
+export type Isometry = Matrix3;
+
+/**
+ * A homogeneous space described intrinsically — no reference to any picture.
+ * Models turn these canonical points into renderable coordinates.
+ *
+ * @typeParam P canonical point/tangent type (Vector3 for 2D, Vector4 for 3D)
+ * @typeParam I isometry type (Matrix3 for 2D, Matrix4 for 3D)
+ */
+export interface Geometry<P = Point, I = Isometry> {
+  readonly dim: number;
+  /** Curvature k (0 for euclidean, <0 hyperbolic, >0 spherical). */
+  readonly curvature: number;
+  readonly kind: string;
+
+  /** Geodesic distance between two points. */
+  distance(p: P, q: P): number;
+
+  /** Exponential map: flow from `p` along tangent `v` for parameter `t`. */
+  exp(p: P, v: P, t?: number): P;
+
+  /** Inverse of exp: the tangent at `p` pointing to `q` (‖·‖ = distance). */
+  log(p: P, q: P): P;
+
+  /** Unit-domain parametrization of the geodesic p→q over t ∈ [0, 1]. */
+  geodesic(p: P, q: P): (t: number) => P;
+
+  // Isometries (the group action) — the engine of animation.
+  identity(): I;
+  /** The isometry that translates along the geodesic through `p` with tangent `v`. */
+  translation(p: P, v: P, t?: number): I;
+  apply(g: I, p: P): P;
+  compose(g: I, h: I): I;
+
+  /** Project a drifting point back exactly onto the space. */
+  normalize(p: P): P;
+}
+
+/** Reusable 3x3 alias for model jacobians etc. */
+export type Mat3 = Matrix3;
