@@ -24,16 +24,24 @@ export interface Geometry<P = Point, I = Isometry> {
   readonly curvature: number;
   readonly kind: string;
 
-  /** Geodesic distance between two points. */
+  /**
+   * Magnitude of the geodesic separation (proper length). For Lorentzian
+   * geometries this is |interval| — a separation magnitude, not a metric; the
+   * causal character lives in the `Lorentzian` interface.
+   */
   distance(p: P, q: P): number;
 
   /** Exponential map: flow from `p` along tangent `v` for parameter `t`. */
   exp(p: P, v: P, t?: number): P;
 
-  /** Inverse of exp: the tangent at `p` pointing to `q` (‖·‖ = distance). */
+  /** Inverse of exp: the tangent at `p` whose geodesic reaches `q` at t = 1. */
   log(p: P, q: P): P;
 
-  /** Unit-domain parametrization of the geodesic p→q over t ∈ [0, 1]. */
+  /**
+   * Unit-domain parametrization of the geodesic p→q over t ∈ [0, 1]. Assumes a
+   * connecting geodesic exists (always true for the Riemannian geometries; for
+   * Lorentzian ones, call on causally/connectable pairs).
+   */
   geodesic(p: P, q: P): (t: number) => P;
 
   // Isometries (the group action) — the engine of animation.

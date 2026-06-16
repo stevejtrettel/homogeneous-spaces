@@ -19,6 +19,12 @@ export { Euclidean3 } from './geometry/Euclidean3';
 // Geometry — products M × R
 export { ProductR, H2xR, S2xR, E2xR } from './geometry/ProductR';
 export type { ProductPoint, ProductIsometry } from './geometry/ProductR';
+// Geometry — Lorentzian
+export { Minkowski2 } from './geometry/Minkowski2';
+export { DeSitter2 } from './geometry/DeSitter2';
+export { AntiDeSitter2 } from './geometry/AntiDeSitter2';
+export { isLorentzian } from './geometry/lorentzian';
+export type { Lorentzian } from './geometry/lorentzian';
 
 // Models — 2D
 export type { Model, Domain } from './models/types';
@@ -37,6 +43,16 @@ export { Stereographic3 } from './models/spherical/Stereographic3';
 export { EuclideanSpace } from './models/euclidean/EuclideanSpace';
 // Models — products M × R
 export { StackedModel } from './models/product/StackedModel';
+// Models — Lorentzian
+export { MinkowskiPlane } from './models/lorentzian/MinkowskiPlane';
+export { MinkowskiRindler } from './models/lorentzian/MinkowskiRindler';
+export { DeSitterConformal } from './models/lorentzian/DeSitterConformal';
+export { DeSitterStatic } from './models/lorentzian/DeSitterStatic';
+export { DeSitterFlat } from './models/lorentzian/DeSitterFlat';
+export { DeSitterClosed } from './models/lorentzian/DeSitterClosed';
+export { DeSitterPainleve } from './models/lorentzian/DeSitterPainleve';
+export { AntiDeSitterConformal } from './models/lorentzian/AntiDeSitterConformal';
+export { AntiDeSitterPoincare } from './models/lorentzian/AntiDeSitterPoincare';
 
 // Primitives
 export type { Drawable } from './primitives/types';
@@ -63,4 +79,5 @@ export { PointMesh } from './render/mesh/PointMesh';
 export { GeodesicTube } from './render/mesh/GeodesicTube';
 export { CurveTube } from './render/mesh/CurveTube';
 export { SurfaceMesh } from './render/mesh/SurfaceMesh';
+export { LightConeMesh } from './render/mesh/LightConeMesh';
 export { buildTubeGeometry } from './render/mesh/tube';

@@ -38,6 +38,10 @@ npm run dev h2xr                 # H²×R: stack a disk/Klein/half-plane model i
 npm run dev s2xr                 # S²×R: stack stereographic/Mercator in R
 npm run dev revolution           # surface of revolution in every geometry (dropdown)
 npm run dev animation            # pose/param tracks: spinning generator, gliding point, playback
+npm run dev minkowski            # Lorentzian R^{1,1}: cone field + null/timelike/spacelike geodesics
+npm run dev rindler              # the Rindler wedge: horizon, accelerated worldlines, light ray
+npm run dev desitter             # de Sitter dS₂ — chart dropdown: conformal / static / flat / closed
+npm run dev antidesitter         # anti-de Sitter AdS₂ — chart dropdown: conformal / Poincaré / Rindler
 ```
 
 Each demo is a folder under `demos/<name>/main.ts`. Use `npm run build <demo>` for a
@@ -73,6 +77,14 @@ Milestones 1–3 and 5 complete:
   nonlinear), plus reactive-parameter and callback channels. `anim/` provides easing,
   `loop`/`pingpong`/`keyframes` time-shaping, and geometry-aware motion builders
   (`flowAlong` = geodesic translation, `spin` = rotation about the canonical axis).
+- Lorentzian geometries (indefinite metric): `Minkowski2` (flat), `DeSitter2(k>0)`,
+  `AntiDeSitter2(k<0)` — the same "vector on a quadric" pattern with indefinite ambient
+  forms (dS = `(−,+,+)` at `+ρ²`, AdS = `(−,−,+)` at `−ρ²`); `exp` branches on causal type
+  (trig / hyperbolic / straight-line). Conformal Penrose charts (dS cylinder, AdS strip).
+  A point is drawn as a **light cone** (`LightConeMesh`):
+  a dot plus the null "x", whose arm directions are the chart's pushforward of the null
+  tangents — so conformal charts give ±45° and non-conformal charts (e.g. `MinkowskiRindler`)
+  make the cones tilt, with no per-model code.
 - three.js mesh backend drawing points and geodesics at geometrically-correct sizes,
   including Klein's anisotropic distortion (points render as ellipses).
 - A shared reactive `View` so switching the active model rebuilds the whole scene at

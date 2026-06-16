@@ -91,8 +91,10 @@ export interface AddOptions {
   /** A per-frame callback (time, delta) → void. */
   animate?: AnimateCallback;
   /**
-   * A pose track: each frame the returned isometry is applied to the object via
-   * setPose(). Pair with the motion builders in `anim/` (e.g. `spin`, `flowAlong`).
+   * Move the object by an isometry, via setPose(). Pass:
+   *  - a STATIC isometry to place a fixed copy — e.g. one renderable per isometry
+   *    in a list: `for (const g of isos) app.add(mesh.geodesic(ray, model), { pose: g })`;
+   *  - or a TIME FUNCTION (time, delta) → isometry for animation (see `anim/`).
    */
-  pose?: (time: number, delta: number) => any;
+  pose?: object | ((time: number, delta: number) => any);
 }

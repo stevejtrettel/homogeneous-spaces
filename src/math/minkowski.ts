@@ -10,9 +10,14 @@ import { Vector3, Matrix3 } from 'three';
  * by the sign of this form.
  */
 
-/** Minkowski inner product ⟨a, b⟩ = -a_t·b_t + a_x·b_x + a_y·b_y. */
+/** Minkowski inner product ⟨a, b⟩ = -a_t·b_t + a_x·b_x + a_y·b_y. Signature (-,+,+). */
 export function mink(a: Vector3, b: Vector3): number {
   return -a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+/** Bilinear form of signature (-,-,+): the ambient form of anti-de Sitter AdS₂. */
+export function mink2(a: Vector3, b: Vector3): number {
+  return -a.x * b.x - a.y * b.y + a.z * b.z;
 }
 
 /** ⟨a, a⟩. Negative for timelike, positive for spacelike. */

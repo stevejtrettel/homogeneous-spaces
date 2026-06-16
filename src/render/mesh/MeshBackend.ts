@@ -7,6 +7,7 @@ import { PointMesh, type PointMeshOptions } from './PointMesh';
 import { GeodesicTube, type GeodesicTubeOptions } from './GeodesicTube';
 import { CurveTube, type CurveTubeOptions, type Sampleable } from './CurveTube';
 import { SurfaceMesh, type SurfaceMeshOptions } from './SurfaceMesh';
+import { LightConeMesh, type LightConeMeshOptions } from './LightConeMesh';
 
 /**
  * The three.js mesh backend: turns intrinsic primitives + a model (or a shared
@@ -32,5 +33,10 @@ export class MeshBackend {
 
   surface<P = Point>(s: GeoSurface<P>, target: ViewLike<P>, opts?: SurfaceMeshOptions): SurfaceMesh<P> {
     return new SurfaceMesh<P>(s, target, opts);
+  }
+
+  /** An event with its light cone, for Lorentzian geometries. */
+  lightcone<P = Point>(event: GeoPoint<P>, target: ViewLike<P>, opts?: LightConeMeshOptions): LightConeMesh<P> {
+    return new LightConeMesh<P>(event, target, opts);
   }
 }

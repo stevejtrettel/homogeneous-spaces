@@ -19,6 +19,11 @@ export class Geodesic<P = Point> implements Drawable<P> {
     this.width = width;
   }
 
+  /** A geodesic through `p` in tangent direction `v`, of the given length. */
+  static through<P>(geometry: Geometry<P, any>, p: P, v: P, length = 1, width = 0.04): Geodesic<P> {
+    return new Geodesic<P>(geometry, p, geometry.exp(p, v, length), width);
+  }
+
   sample(segments = 64): P[] {
     const g = this.geometry.geodesic(this.a, this.b);
     const out: P[] = [];

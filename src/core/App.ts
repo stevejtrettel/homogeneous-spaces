@@ -72,9 +72,13 @@ export class App {
     if (typeof o.animate === 'function') this.animatables.push(o);
     else if (options?.animate) this.animatables.push({ animate: options.animate });
 
-    if (options?.pose && typeof o.setPose === 'function') {
-      const poseFn = options.pose;
-      this.animatables.push({ animate: (time, delta) => o.setPose(poseFn(time, delta)) });
+    if (options?.pose != null && typeof o.setPose === 'function') {
+      const pose = options.pose;
+      if (typeof pose === 'function') {
+        this.animatables.push({ animate: (time, delta) => o.setPose(pose(time, delta)) });
+      } else {
+        o.setPose(pose); // a static isometry — placed once
+      }
     }
 
     if (o.dispose || o.geometry || o.material) this.disposables.push(o);
