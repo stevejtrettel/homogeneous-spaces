@@ -59,26 +59,36 @@ export class App {
     this.scene.add(fill);
   }
 
-  /** Add an object: scene insertion + animate/dispose/params auto-wiring. */
-  add(obj: any, options?: AddOptions): this {
-    if (obj.isObject3D) this.scene.add(obj);
-    else if (obj.mesh) this.scene.add(obj.mesh);
+  /**
+   * Add an object: scene insertion + animate/pose/dispose/params auto-wiring.
+   * Returns the object so motion can be attached in one statement, e.g.
+   *   app.add(mesh.curve(c, model), { pose: spin(geom, 0.6) });
+   */
+  add<T>(obj: T, options?: AddOptions): T {
+    const o = obj as any;
+    if (o.isObject3D) this.scene.add(o);
+    else if (o.mesh) this.scene.add(o.mesh);
 
-    if (typeof obj.animate === 'function') this.animatables.push(obj);
+    if (typeof o.animate === 'function') this.animatables.push(o);
     else if (options?.animate) this.animatables.push({ animate: options.animate });
 
-    if (obj.dispose || obj.geometry || obj.material) this.disposables.push(obj);
+    if (options?.pose && typeof o.setPose === 'function') {
+      const poseFn = options.pose;
+      this.animatables.push({ animate: (time, delta) => o.setPose(poseFn(time, delta)) });
+    }
 
-    if (obj.params instanceof Params) this.handleParams(obj, options);
+    if (o.dispose || o.geometry || o.material) this.disposables.push(o);
+
+    if (o.params instanceof Params) this.handleParams(o, options);
 
     if (options?.set) {
       for (const [key, value] of Object.entries(options.set)) {
-        if (obj.params) obj.params.set(key, value);
-        else obj[key] = value;
+        if (o.params) o.params.set(key, value);
+        else o[key] = value;
       }
     }
 
-    return this;
+    return obj;
   }
 
   private handleParams(obj: any, options?: AddOptions): void {

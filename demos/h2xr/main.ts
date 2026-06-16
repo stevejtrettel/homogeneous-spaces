@@ -9,6 +9,7 @@ import { View } from '../../src/render/View';
 import { MeshBackend } from '../../src/render/mesh/MeshBackend';
 import { GeoPoint } from '../../src/primitives/GeoPoint';
 import { Geodesic } from '../../src/primitives/Geodesic';
+import { verticalSlice, horizontalSlice } from '../../src/geometry/surfaces';
 
 // H² × R: stack any flat hyperbolic model in the R (vertical) direction.
 const app = new App({ cameraDistance: 3.4 });
@@ -52,6 +53,13 @@ add(mesh.geodesic(new Geodesic(geom, vA.p, dC.p), view, { color: 0x6c5ce7, width
 
 for (const p of [vA, vB, hA, hB, dA, dB, dC]) add(mesh.point(p, view, { color: 0xff5a3c }));
 add(mesh.point(pt(0, 0, 0), view, { color: 0xffd166 }), true);
+
+// The two totally-geodesic surfaces of H²×R: a vertical wall (base geodesic × R)
+// and a horizontal floor (a copy of H² at fixed height).
+const wall = verticalSlice(geom, author.unproject(new THREE.Vector3(-0.6, -0.2, 0)), author.unproject(new THREE.Vector3(0.6, 0.35, 0)), -1.1, 1.1);
+add(mesh.surface(wall, view, { color: 0x00d2d3, opacity: 0.28 }));
+const floor = horizontalSlice(geom, base.origin(), 0, 1.1);
+add(mesh.surface(floor, view, { color: 0xff7a45, opacity: 0.22 }));
 
 // Chrome: the boundary of the disk × R is a cylinder (shown for the disk-based models).
 const cyl = new THREE.Mesh(

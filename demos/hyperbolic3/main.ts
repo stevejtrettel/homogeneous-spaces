@@ -8,6 +8,7 @@ import { View } from '../../src/render/View';
 import { MeshBackend } from '../../src/render/mesh/MeshBackend';
 import { GeoPoint } from '../../src/primitives/GeoPoint';
 import { Geodesic } from '../../src/primitives/Geodesic';
+import { plane } from '../../src/geometry/surfaces';
 
 // H³ with three models. A geodesic tetrahedron authored once in canonical
 // coordinates, switchable between the Poincaré ball, Klein ball and upper
@@ -42,6 +43,11 @@ for (let i = 0; i < 4; i++) {
   }
 }
 verts.forEach((v, i) => app.add(mesh.point(v, view, { color: 0xff5a3c }), i === 0 ? { params: true } : undefined));
+
+// A totally-geodesic plane (point + normal): a spherical cap in the ball, a flat
+// disk in Klein, a hemisphere in upper half-space.
+const planePt = ball.unproject(new THREE.Vector3(0.1, 0.05, 0.15));
+app.add(mesh.surface(plane(geom, planePt, new THREE.Vector4(0.3, 0.2, 1, 0), 1.6), view, { color: 0x00d2d3, opacity: 0.3 }));
 
 // Chrome: boundary sphere (ball / klein) vs. boundary plane (upper half-space).
 const boundarySphere = new THREE.Mesh(

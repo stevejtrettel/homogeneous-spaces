@@ -88,5 +88,11 @@ export interface AppOptions {
 export interface AddOptions {
   params?: boolean | string[] | Record<string, boolean | ParamOptions>;
   set?: Record<string, any>;
+  /** A per-frame callback (time, delta) → void. */
   animate?: AnimateCallback;
+  /**
+   * A pose track: each frame the returned isometry is applied to the object via
+   * setPose(). Pair with the motion builders in `anim/` (e.g. `spin`, `flowAlong`).
+   */
+  pose?: (time: number, delta: number) => any;
 }

@@ -40,11 +40,14 @@ export class PointMesh<P = Point> extends THREE.Mesh implements Parametric, Rebu
   private point: GeoPoint<P>;
   private view: View<P>;
   private mat: THREE.MeshPhysicalMaterial;
+  /** Current pose: a geometry isometry applied to the canonical point before projection. */
+  private pose: any;
 
   constructor(point: GeoPoint<P>, target: ViewLike<P>, opts: PointMeshOptions = {}) {
     super();
     this.point = point;
     this.view = asView(target);
+    this.pose = this.view.model.geometry.identity();
     this.matrixAutoUpdate = false;
 
     this.mat = new THREE.MeshPhysicalMaterial({
@@ -67,12 +70,19 @@ export class PointMesh<P = Point> extends THREE.Mesh implements Parametric, Rebu
     return this.view.model;
   }
 
+  /** Move the point by an isometry of the geometry (re-renders). */
+  setPose(pose: any): void {
+    this.pose = pose;
+    this.rebuild();
+  }
+
   rebuild(): void {
     if (this.geometry) this.geometry.dispose();
     this.geometry = new THREE.SphereGeometry(1, this.detail, this.detail);
 
-    const center = this.model.project(this.point.p);
-    const linear = this.model.jacobianAt(this.point.p).multiplyScalar(this.radius);
+    const p = this.model.geometry.apply(this.pose, this.point.p);
+    const center = this.model.project(p);
+    const linear = this.model.jacobianAt(p).multiplyScalar(this.radius);
     this.matrix.copy(compose(linear, center));
     this.matrixWorldNeedsUpdate = true;
   }

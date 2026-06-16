@@ -31,11 +31,13 @@ export class GeodesicTube<P = Point> extends THREE.Group implements Parametric, 
   private view: View<P>;
   private mesh: THREE.Mesh;
   private mat: THREE.MeshPhysicalMaterial;
+  private pose: any;
 
   constructor(geodesic: Geodesic<P>, target: ViewLike<P>, opts: GeodesicTubeOptions = {}) {
     super();
     this.geodesic = geodesic;
     this.view = asView(target);
+    this.pose = this.view.model.geometry.identity();
 
     this.mat = new THREE.MeshPhysicalMaterial({
       color: opts.color ?? 0x4488ff,
@@ -60,9 +62,16 @@ export class GeodesicTube<P = Point> extends THREE.Group implements Parametric, 
     return this.view.model;
   }
 
+  /** Move the geodesic by an isometry of the geometry (re-renders). */
+  setPose(pose: any): void {
+    this.pose = pose;
+    this.rebuild();
+  }
+
   rebuild(): void {
     this.mesh.geometry.dispose();
-    const samples = this.geodesic.sample(this.segments);
+    const geom = this.model.geometry;
+    const samples = this.geodesic.sample(this.segments).map((p) => geom.apply(this.pose, p));
     const projected = samples.map((p) => this.model.project(p));
     const radii = samples.map((p) => this.width * this.model.scaleAt(p));
     this.mesh.geometry = buildTubeGeometry(projected, radii, this.radialSegments);

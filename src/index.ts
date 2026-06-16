@@ -42,6 +42,16 @@ export { StackedModel } from './models/product/StackedModel';
 export type { Drawable } from './primitives/types';
 export { GeoPoint } from './primitives/GeoPoint';
 export { Geodesic } from './primitives/Geodesic';
+export { GeoCurve } from './primitives/GeoCurve';
+export { GeoSurface } from './primitives/GeoSurface';
+export { plane, verticalSlice, horizontalSlice, cylindrical, surfaceOfRevolution, axisRotation } from './geometry/surfaces';
+export type { Cylindrical, RevolutionOptions } from './geometry/surfaces';
+
+// Animation
+export { animatePose, animateProp, flowAlong, spin } from './anim/motion';
+export type { Poseable } from './anim/motion';
+export { linear, smoothstep, smootherstep, sineInOut, easeIn, easeOut, loop, pingpong, keyframes } from './anim/easing';
+export type { Easing } from './anim/easing';
 
 // Rendering
 export { View, asView } from './render/View';
@@ -51,4 +61,6 @@ export type { ViewLike } from './render/View';
 export { MeshBackend } from './render/mesh/MeshBackend';
 export { PointMesh } from './render/mesh/PointMesh';
 export { GeodesicTube } from './render/mesh/GeodesicTube';
+export { CurveTube } from './render/mesh/CurveTube';
+export { SurfaceMesh } from './render/mesh/SurfaceMesh';
 export { buildTubeGeometry } from './render/mesh/tube';

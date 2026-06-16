@@ -5,6 +5,7 @@ import { EuclideanSpace } from '../../src/models/euclidean/EuclideanSpace';
 import { MeshBackend } from '../../src/render/mesh/MeshBackend';
 import { GeoPoint } from '../../src/primitives/GeoPoint';
 import { Geodesic } from '../../src/primitives/Geodesic';
+import { plane } from '../../src/geometry/surfaces';
 
 // The flat 3D baseline: a cube drawn from straight geodesics with uniform-size
 // vertices (scaleAt = 1).
@@ -30,6 +31,9 @@ edges.forEach(([a, b], i) => {
   );
 });
 corners.forEach((c, i) => app.add(mesh.point(c, model, { color: 0xff5a3c, radius: 0.09 }), i === 0 ? { params: true } : undefined));
+
+// A flat plane (point + normal) slicing through the cube.
+app.add(mesh.surface(plane(geom, new THREE.Vector4(0, 0, 0, 1), new THREE.Vector4(0.25, 1, 0.1, 0), 1.7), model, { color: 0x00d2d3, opacity: 0.25 }));
 
 app.camera.position.set(3, 2.4, 4);
 app.controls.update();

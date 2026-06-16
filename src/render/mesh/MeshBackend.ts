@@ -1,9 +1,12 @@
 import type { Point } from '../../geometry/types';
 import { GeoPoint } from '../../primitives/GeoPoint';
 import { Geodesic } from '../../primitives/Geodesic';
+import { GeoSurface } from '../../primitives/GeoSurface';
 import type { ViewLike } from '../View';
 import { PointMesh, type PointMeshOptions } from './PointMesh';
 import { GeodesicTube, type GeodesicTubeOptions } from './GeodesicTube';
+import { CurveTube, type CurveTubeOptions, type Sampleable } from './CurveTube';
+import { SurfaceMesh, type SurfaceMeshOptions } from './SurfaceMesh';
 
 /**
  * The three.js mesh backend: turns intrinsic primitives + a model (or a shared
@@ -21,5 +24,13 @@ export class MeshBackend {
 
   geodesic<P = Point>(g: Geodesic<P>, target: ViewLike<P>, opts?: GeodesicTubeOptions): GeodesicTube<P> {
     return new GeodesicTube<P>(g, target, opts);
+  }
+
+  curve<P = Point>(c: Sampleable<P>, target: ViewLike<P>, opts?: CurveTubeOptions): CurveTube<P> {
+    return new CurveTube<P>(c, target, opts);
+  }
+
+  surface<P = Point>(s: GeoSurface<P>, target: ViewLike<P>, opts?: SurfaceMeshOptions): SurfaceMesh<P> {
+    return new SurfaceMesh<P>(s, target, opts);
   }
 }

@@ -34,6 +34,10 @@ npm run dev euclidean2           # E²: the plane
 npm run dev hyperbolic3          # H³: Poincaré ball / Klein ball / upper half-space
 npm run dev spherical3           # S³: stereographic into R³
 npm run dev euclidean3           # E³: space
+npm run dev h2xr                 # H²×R: stack a disk/Klein/half-plane model in R
+npm run dev s2xr                 # S²×R: stack stereographic/Mercator in R
+npm run dev revolution           # surface of revolution in every geometry (dropdown)
+npm run dev animation            # pose/param tracks: spinning generator, gliding point, playback
 ```
 
 Each demo is a folder under `demos/<name>/main.ts`. Use `npm run build <demo>` for a
@@ -51,6 +55,24 @@ Milestones 1–3 and 5 complete:
 - Coordinate models: Poincaré disk, Klein disk, upper-half-plane (H²); 3D globe
   (`renderDim: 3`), stereographic, Mercator (S²); the plane (E²); Poincaré ball, Klein
   ball, upper half-space (H³); stereographic-to-R³ (S³); Euclidean space (E³).
+- Product geometries `M × R` via a generic `ProductR<Base>` wrapper (`H2xR`, `S2xR`,
+  `E2xR`): metric `ds²_base + dh²`, so geodesics may point in any direction (diagonal
+  geodesics = base geodesic + linear height). A `StackedModel` renders them by stacking
+  *any* flat base model in the R direction, with a tunable fibre scale.
+- Surfaces via a parametric `GeoSurface` + `SurfaceMesh`: `plane(geom, p, normal)` gives
+  a totally-geodesic plane in any 3D constant-curvature geometry, and `verticalSlice` /
+  `horizontalSlice` give the two totally-geodesic surfaces a product `M × R` admits
+  (a base geodesic × R, and a base copy at fixed height).
+- Surfaces of revolution in every geometry that admits one: `cylindrical(geom)` gives
+  coordinates `(r, θ, h)` about a canonical axis (r = distance from axis, h = distance
+  along it), and `surfaceOfRevolution(geom, s ↦ {r, h})` revolves a profile curve.
+  Constant-curvature geometries revolve about a geodesic; products about a vertical fibre.
+  Arbitrary curves draw via `GeoCurve` + `CurveTube`.
+- Animation driven by the `TimelineManager`: every renderable has a `setPose(isometry)`
+  channel (the object is re-projected each frame — needed because model projection is
+  nonlinear), plus reactive-parameter and callback channels. `anim/` provides easing,
+  `loop`/`pingpong`/`keyframes` time-shaping, and geometry-aware motion builders
+  (`flowAlong` = geodesic translation, `spin` = rotation about the canonical axis).
 - three.js mesh backend drawing points and geodesics at geometrically-correct sizes,
   including Klein's anisotropic distortion (points render as ellipses).
 - A shared reactive `View` so switching the active model rebuilds the whole scene at
