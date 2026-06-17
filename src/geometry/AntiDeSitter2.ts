@@ -1,6 +1,9 @@
 import { Vector3, Matrix3 } from 'three';
 import { mink2 } from '../math/minkowski';
-import { expQuadric, logQuadric, nullBasisQuadric, transvection } from '../math/lorentzQuadric';
+import { expQuadric, logQuadric, transvection } from '../math/lorentzQuadric';
+import { tangentSpanFromQuadric } from './tangents';
+import { nullFrameFromMetric } from './frames';
+import type { Symmetric } from './capabilities';
 import type { Geometry } from './types';
 import type { Lorentzian } from './lorentzian';
 
@@ -11,7 +14,7 @@ import type { Lorentzian } from './lorentzian';
  * closed timelike curves of global AdS, which one unwraps to the universal
  * cover); spacelike geodesics are open (hyperbolic); null ones are straight.
  */
-export class AntiDeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector3> {
+export class AntiDeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector3>, Symmetric<Vector3, Matrix3> {
   readonly dim = 2;
   readonly kind = 'antidesitter';
   readonly curvature: number;
@@ -38,6 +41,20 @@ export class AntiDeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vec
     return Math.abs(a) <= 1 ? this.rho * Math.acos(a) : this.rho * Math.acosh(Math.abs(a));
   }
 
+  /** Signed squared interval ⟨log,log⟩ (>0 spacelike, <0 timelike, 0 null). */
+  intervalSq(p: Vector3, q: Vector3): number {
+    const v = this.log(p, q);
+    return mink2(v, v);
+  }
+
+  metric(_p: Vector3, u: Vector3, v: Vector3): number {
+    return mink2(u, v);
+  }
+
+  frameBasis(p: Vector3): Vector3[] {
+    return tangentSpanFromQuadric(mink2, p);
+  }
+
   exp(p: Vector3, v: Vector3, t = 1): Vector3 {
     return expQuadric(mink2, -1, this.rho, p, v, t);
   }
@@ -51,16 +68,21 @@ export class AntiDeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vec
     return (t: number) => this.exp(p, v, t);
   }
 
-  nullBasis(p: Vector3): [Vector3, Vector3] {
-    return nullBasisQuadric(mink2, p);
+  nullFrame(p: Vector3): { timelike: Vector3; spacelike: Vector3[] } {
+    return nullFrameFromMetric(this, p);
   }
 
   identity(): Matrix3 {
     return new Matrix3();
   }
 
-  translation(p: Vector3, v: Vector3, t = 1): Matrix3 {
+  transvection(p: Vector3, v: Vector3, t = 1): Matrix3 {
     return transvection(mink2, this.rho, p, v, t);
+  }
+
+  originMap(p: Vector3): Matrix3 {
+    const o = this.origin();
+    return this.transvection(o, this.log(o, p), 1);
   }
 
   apply(g: Matrix3, p: Vector3): Vector3 {
@@ -69,5 +91,9 @@ export class AntiDeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vec
 
   compose(g: Matrix3, h: Matrix3): Matrix3 {
     return g.clone().multiply(h);
+  }
+
+  inverse(g: Matrix3): Matrix3 {
+    return g.clone().invert();
   }
 }

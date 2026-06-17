@@ -1,4 +1,7 @@
 import { Vector4, Matrix4 } from 'three';
+import { tangentSpanFromQuadric } from './tangents';
+import { givens4 } from '../math/rotation';
+import type { Symmetric, RevolutionMetric, Cylindrical } from './capabilities';
 import type { Geometry } from './types';
 
 /** In-plane rotation by `theta` in the orthonormal Euclidean plane (e0, e1) of R^4. */
@@ -28,7 +31,7 @@ function planeRotation4(e0: Vector4, e1: Vector4, theta: number): Matrix4 {
  * R^4 (a point is a Vector4 with |p| = ρ). The 3D analogue of Spherical2;
  * isometries are rotations SO(4). The chart pole is along the .w axis.
  */
-export class Spherical3 implements Geometry<Vector4, Matrix4> {
+export class Spherical3 implements Geometry<Vector4, Matrix4>, Symmetric<Vector4, Matrix4>, RevolutionMetric<Vector4, Matrix4> {
   readonly dim = 3;
   readonly kind = 'spherical';
   readonly curvature: number;
@@ -51,6 +54,14 @@ export class Spherical3 implements Geometry<Vector4, Matrix4> {
   distance(p: Vector4, q: Vector4): number {
     const c = p.dot(q) / (this.rho * this.rho);
     return this.rho * Math.acos(Math.min(1, Math.max(-1, c)));
+  }
+
+  metric(_p: Vector4, u: Vector4, v: Vector4): number {
+    return u.dot(v);
+  }
+
+  frameBasis(p: Vector4): Vector4[] {
+    return tangentSpanFromQuadric((a: Vector4, b: Vector4) => a.dot(b), p);
   }
 
   exp(p: Vector4, v: Vector4, t = 1): Vector4 {
@@ -78,7 +89,7 @@ export class Spherical3 implements Geometry<Vector4, Matrix4> {
     return new Matrix4();
   }
 
-  translation(p: Vector4, v: Vector4, t = 1): Matrix4 {
+  transvection(p: Vector4, v: Vector4, t = 1): Matrix4 {
     const s2 = v.lengthSq();
     if (s2 <= 1e-18) return new Matrix4();
     const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
@@ -87,11 +98,55 @@ export class Spherical3 implements Geometry<Vector4, Matrix4> {
     return planeRotation4(e0, u, theta);
   }
 
+  originMap(p: Vector4): Matrix4 {
+    const o = this.origin();
+    return this.transvection(o, this.log(o, p), 1);
+  }
+
+  // Revolvable: revolve about the great circle in the (x,y) plane (w = 0). Under
+  // stereographic projection from the south pole that circle is bounded (the
+  // circle of radius ρ), so the axis stays in view — unlike a great circle
+  // through the pole, which would project to a line through infinity.
+  cylindrical(): Cylindrical<Vector4> {
+    const O = new Vector4(this.rho, 0, 0, 0);
+    const T = new Vector4(0, 1, 0, 0);
+    const N1 = new Vector4(0, 0, 1, 0);
+    const N2 = new Vector4(0, 0, 0, 1);
+    return {
+      point: (r, theta, h) => {
+        const F = this.exp(O, T, h);
+        const N = N1.clone().multiplyScalar(Math.cos(theta)).addScaledVector(N2, Math.sin(theta));
+        return this.exp(F, N, r);
+      },
+    };
+  }
+
+  axisRotation(angle: number): Matrix4 {
+    return givens4(2, 3, angle);
+  }
+
+  // RevolutionMetric: ds²_cyl = dr² + (ρ sin(r/ρ))² dθ² + (cos(r/ρ))² dh².
+  circumRadius(r: number): number {
+    return this.rho * Math.sin(r / this.rho);
+  }
+
+  axialStretch(r: number): number {
+    return Math.cos(r / this.rho);
+  }
+
+  radiusForCircum(b: number): number {
+    return this.rho * Math.asin(b / this.rho); // NaN if |b| > ρ — not representable
+  }
+
   apply(g: Matrix4, p: Vector4): Vector4 {
     return p.clone().applyMatrix4(g);
   }
 
   compose(g: Matrix4, h: Matrix4): Matrix4 {
     return g.clone().multiply(h);
+  }
+
+  inverse(g: Matrix4): Matrix4 {
+    return g.clone().invert();
   }
 }

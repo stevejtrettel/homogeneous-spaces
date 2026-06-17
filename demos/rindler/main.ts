@@ -71,7 +71,7 @@ const coneXis = [0.55, 1.1, 1.8, 2.6];
 const coneEtas = [-0.85, 0.85];
 for (const xi of coneXis) {
   for (const eta of coneEtas) {
-    app.add(mesh.lightcone(new GeoPoint(worldline(xi)(eta)), view, { armLength: 0.34, dotRadius: 0.04 }));
+    app.add(mesh.lightcone(new GeoPoint(worldline(xi)(eta)), view, { size: 0.34, vertexRadius: 0.04 }));
   }
 }
 const xi0 = 1.1;
@@ -79,7 +79,7 @@ const xi0 = 1.1;
 // An observer in motion: the boost is the Rindler time-translation, so an
 // oscillating boost slides this event along the ξ = 1.1 hyperbola.
 app.add(
-  mesh.lightcone(new GeoPoint(ev(0, xi0)), view, { color: 0x2ecc71, armLength: 0.32, dotRadius: 0.07 }),
+  mesh.lightcone(new GeoPoint(ev(0, xi0)), view, { color: 0x2ecc71, size: 0.32, vertexRadius: 0.07 }),
   { pose: (t) => geom.boost(1.3 * Math.sin(0.5 * t)) },
 );
 

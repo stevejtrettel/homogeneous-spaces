@@ -6,9 +6,14 @@ import { Vector4, Matrix4 } from 'three';
  * (the .x component) timelike. This is the 4D analogue of math/minkowski.ts.
  */
 
-/** Minkowski inner product ⟨a, b⟩ = -a_t·b_t + a_x·b_x + a_y·b_y + a_z·b_z. */
+/** Minkowski inner product, signature (-,+,+,+): the ambient form of de Sitter dS₃. */
 export function mink4(a: Vector4, b: Vector4): number {
   return -a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+}
+
+/** Bilinear form of signature (-,-,+,+): the ambient form of anti-de Sitter AdS₃. */
+export function mink2_4(a: Vector4, b: Vector4): number {
+  return -a.x * b.x - a.y * b.y + a.z * b.z + a.w * b.w;
 }
 
 /**

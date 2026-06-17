@@ -1,0 +1,140 @@
+import { describe, it, expect } from 'vitest';
+import { Hyperbolic3 } from '../src/geometry/Hyperbolic3';
+import { Spherical3 } from '../src/geometry/Spherical3';
+import { Euclidean3 } from '../src/geometry/Euclidean3';
+import { H2xR, S2xR, E2xR } from '../src/geometry/ProductR';
+import { cylindrical } from '../src/geometry/surfaces';
+import { rotationalProfile, embedRotational, embeddableDomain, arclengthSurface, type RotationalSurface } from '../src/geometry/revolution';
+import { roundSphere, flatCylinder, pseudosphere } from '../src/geometry/revolutionSurfaces';
+import { near } from './helpers';
+
+/**
+ * The decisive test: build a surface of revolution from a known intrinsic metric
+ * a(u)² du² + b(u)² dθ², then measure the INDUCED metric of the embedded surface
+ * back out and confirm it equals a², b² (and that the coordinates stay
+ * orthogonal). If this holds, the embedding is correct.
+ */
+
+/** A tangent (difference of nearby points) of the same shape as the point type. */
+function diff(pPlus: any, pMinus: any, inv2eps: number): any {
+  if (pPlus && typeof pPlus === 'object' && 'base' in pPlus) {
+    return { base: pPlus.base.clone().sub(pMinus.base).multiplyScalar(inv2eps), h: (pPlus.h - pMinus.h) * inv2eps };
+  }
+  return pPlus.clone().sub(pMinus).multiplyScalar(inv2eps);
+}
+
+function inducedMetric(geom: any, surface: RotationalSurface, u: number, theta = 0.4) {
+  const cyl = cylindrical(geom);
+  const prof = rotationalProfile(surface, geom, { samples: 1024 });
+  const eps = 1e-3;
+  const at = (uu: number, th: number) => cyl.point(prof.r(uu), th, prof.h(uu));
+  const p = at(u, theta);
+  const du = diff(at(u + eps, theta), at(u - eps, theta), 1 / (2 * eps));
+  const dth = diff(at(u, theta + eps), at(u, theta - eps), 1 / (2 * eps));
+  return {
+    guu: geom.metric(p, du, du),
+    gthth: geom.metric(p, dth, dth),
+    guth: geom.metric(p, du, dth),
+  };
+}
+
+const matches = (geom: any, surface: RotationalSurface, us: number[], tol = 5e-3) => {
+  for (const u of us) {
+    const { guu, gthth, guth } = inducedMetric(geom, surface, u);
+    const a = surface.a(u);
+    const b = surface.b(u);
+    near(guu, a * a, tol);
+    near(gthth, b * b, tol);
+    near(guth, 0, tol);
+  }
+};
+
+describe('induced metric of an embedded surface of revolution matches a²,b²', () => {
+  it('E³: flat cylinder and round sphere', () => {
+    matches(new Euclidean3(), flatCylinder(0.6, 2), [0.4, 1.0, 1.6]);
+    matches(new Euclidean3(), roundSphere(1), [0.5, 1.4, 2.4]);
+  });
+
+  it('H³: round sphere (b < ρ)', () => {
+    matches(new Hyperbolic3(-1), roundSphere(0.6), [0.3, 0.9, 1.5]);
+  });
+
+  it('S³: round sphere (b < ρ)', () => {
+    matches(new Spherical3(1), roundSphere(0.5), [0.3, 0.7, 1.2]);
+  });
+
+  it('products H²×R, S²×R, E²×R: flat cylinders', () => {
+    matches(new H2xR(-1), flatCylinder(0.5, 1.5), [0.3, 0.75, 1.2]);
+    matches(new S2xR(1), flatCylinder(0.4, 1.5), [0.3, 0.75, 1.2]);
+    matches(new E2xR(), flatCylinder(0.6, 1.5), [0.3, 0.75, 1.2]);
+  });
+});
+
+describe('pseudosphere a(u)=b(u)=1/u embeds as the E³ tractricoid', () => {
+  const E3 = new Euclidean3();
+
+  it('induced metric is the hyperbolic (du²+dθ²)/u²', () => {
+    matches(E3, pseudosphere(1, 5), [1.3, 2, 3]);
+  });
+
+  it('profile is the tractrix r=1/u, h=arccosh(u)−√(u²−1)/u', () => {
+    const prof = rotationalProfile(pseudosphere(1, 5), E3, { samples: 2048 });
+    for (const u of [1.5, 2, 3]) {
+      near(prof.r(u), 1 / u, 1e-4);
+      const hExact = Math.acosh(u) - Math.sqrt(u * u - 1) / u;
+      near(prof.h(u), hExact, 2e-3);
+    }
+    near(prof.h(1), 0, 1e-6); // rim at the cusp circle
+  });
+
+  it('cannot embed below the rim (u < 1) in E³', () => {
+    expect(() => rotationalProfile(pseudosphere(0.5, 5), E3)).toThrow(/slope condition/);
+  });
+
+  it('H³ and H²×R embed the full steep pseudosphere [0.1,100] consistently (no throw)', () => {
+    // Regression: r(u)=asinh(1/u) is steep near u→0, where a²−r'² is a small
+    // difference of large numbers; grid-based r' once made embeddableDomain and
+    // rotationalProfile disagree and throw. They must now agree.
+    for (const g of [new Hyperbolic3(-1), new H2xR(-1)] as any[]) {
+      const dom = embeddableDomain(pseudosphere(0.1, 100), g, { samples: 4000 })!;
+      near(dom.uMin, 0.1, 0.02); // no cutoff
+      near(dom.uMax, 100, 0.1);
+      const surf = { ...pseudosphere(0.1, 100), uMin: dom.uMin, uMax: dom.uMax };
+      expect(() => embedRotational(surf, g, { samples: 1500 })).not.toThrow();
+    }
+  });
+
+  it('embeddableDomain finds each geometry’s valid slice of [0.5, 6]', () => {
+    const surf = pseudosphere(0.5, 6);
+    const e3 = embeddableDomain(surf, E3)!;
+    near(e3.uMin, 1.0, 0.03); near(e3.uMax, 6, 0.03);          // E³: u ≥ 1
+    const s3 = embeddableDomain(surf, new Spherical3(1))!;
+    near(s3.uMin, Math.SQRT2, 0.03); near(s3.uMax, 6, 0.03);    // S³: u ≥ √2
+    const h3 = embeddableDomain(surf, new Hyperbolic3(-1))!;
+    near(h3.uMin, 0.5, 0.03); near(h3.uMax, 6, 0.03);           // H³: all of it
+  });
+});
+
+describe('revolution system unit checks', () => {
+  it('circumRadius ∘ radiusForCircum = identity', () => {
+    const geoms = [new Hyperbolic3(-1), new Spherical3(1), new Euclidean3(), new H2xR(-1), new S2xR(1)] as any[];
+    for (const g of geoms) for (const b of [0.1, 0.3, 0.5]) near(g.circumRadius(g.radiusForCircum(b)), b, 1e-9);
+  });
+
+  it('a flat cylinder in E³ embeds to r ≡ radius, h linear', () => {
+    const prof = rotationalProfile(flatCylinder(0.6, 2), new Euclidean3());
+    near(prof.r(0.3), 0.6, 1e-9);
+    near(prof.r(1.7), 0.6, 1e-9);
+    near(prof.h(0), 0, 1e-9);
+    near(prof.h(2), 2, 1e-6); // a≡1, r'≡0 ⇒ h' = 1
+  });
+
+  it('throws when the surface does not fit (sphere too big for S³)', () => {
+    expect(() => embedRotational(roundSphere(2), new Spherical3(1))).toThrow(/outside the circumradius range/);
+  });
+
+  it('throws on a geometry with no rotation axis', () => {
+    const fakeMinkowski = { kind: 'minkowski' } as any;
+    expect(() => rotationalProfile(arclengthSurface(() => 0.5, 0, 1), fakeMinkowski)).toThrow(/RevolutionMetric/);
+  });
+});

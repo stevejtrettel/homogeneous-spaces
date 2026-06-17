@@ -41,30 +41,6 @@ export function logQuadric(Q: Form, eps: number, rho: number, p: Vector3, q: Vec
   return u.multiplyScalar(d);
 }
 
-/** The two null tangent directions at `p` (= e_t ± e_s for a Q-orthonormal frame). */
-export function nullBasisQuadric(Q: Form, p: Vector3): [Vector3, Vector3] {
-  const Qpp = Q(p, p);
-  const basis = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
-  const proj = (w: Vector3) => w.clone().addScaledVector(p, -Q(w, p) / Qpp); // onto T_pM
-
-  let v0 = new Vector3();
-  for (const b of basis) {
-    const c = proj(b);
-    if (Math.abs(Q(c, c)) > 1e-9) { v0 = c; break; }
-  }
-  let v1 = new Vector3();
-  for (const b of basis) {
-    const c = proj(b);
-    c.addScaledVector(v0, -Q(c, v0) / Q(v0, v0)); // orthogonalize against v0
-    if (Math.abs(Q(c, c)) > 1e-9) { v1 = c; break; }
-  }
-  v0.multiplyScalar(1 / Math.sqrt(Math.abs(Q(v0, v0))));
-  v1.multiplyScalar(1 / Math.sqrt(Math.abs(Q(v1, v1))));
-  const et = Q(v0, v0) < 0 ? v0 : v1; // timelike
-  const es = Q(v0, v0) < 0 ? v1 : v0; // spacelike
-  return [et.clone().add(es), et.clone().sub(es)];
-}
-
 /**
  * The transvection (geodesic-flow isometry) translating along the geodesic
  * through `p` with tangent `v` by parameter `t`. It acts in the span(p, v) plane

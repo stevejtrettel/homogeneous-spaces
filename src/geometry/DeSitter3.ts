@@ -1,0 +1,91 @@
+import { Vector4, Matrix4 } from 'three';
+import { mink4 } from '../math/minkowski4';
+import { expQuadric4, logQuadric4, transvection4 } from '../math/lorentzQuadric4';
+import { tangentSpanFromQuadric } from './tangents';
+import { nullFrameFromMetric } from './frames';
+import type { Symmetric } from './capabilities';
+import type { Geometry } from './types';
+import type { Lorentzian } from './lorentzian';
+
+/**
+ * de Sitter space dS₃: 3D Lorentzian spacetime of constant positive curvature
+ * k = 1/ρ² — the one-sheeted hyperboloid ⟨x,x⟩ = +ρ² in Minkowski R^{3,1}
+ * (signature −,+,+,+). The 3D analogue of dS₂; isometries are O(3,1). A point's
+ * light cone is a double cone.
+ */
+export class DeSitter3 implements Geometry<Vector4, Matrix4>, Lorentzian<Vector4>, Symmetric<Vector4, Matrix4> {
+  readonly dim = 3;
+  readonly kind = 'desitter';
+  readonly curvature: number;
+  readonly rho: number;
+
+  constructor(k = 1) {
+    if (k <= 0) throw new Error(`DeSitter3 requires k > 0 (got ${k})`);
+    this.curvature = k;
+    this.rho = 1 / Math.sqrt(k);
+  }
+
+  origin(): Vector4 {
+    return new Vector4(0, this.rho, 0, 0);
+  }
+
+  normalize(p: Vector4): Vector4 {
+    const n = mink4(p, p);
+    return n > 0 ? p.clone().multiplyScalar(this.rho / Math.sqrt(n)) : p.clone();
+  }
+
+  distance(p: Vector4, q: Vector4): number {
+    const a = mink4(p, q) / (this.rho * this.rho);
+    return Math.abs(a) <= 1 ? this.rho * Math.acos(a) : this.rho * Math.acosh(Math.abs(a));
+  }
+
+  metric(_p: Vector4, u: Vector4, v: Vector4): number {
+    return mink4(u, v);
+  }
+
+  frameBasis(p: Vector4): Vector4[] {
+    return tangentSpanFromQuadric(mink4, p);
+  }
+
+  exp(p: Vector4, v: Vector4, t = 1): Vector4 {
+    return expQuadric4(mink4, 1, this.rho, p, v, t);
+  }
+
+  log(p: Vector4, q: Vector4): Vector4 {
+    return logQuadric4(mink4, 1, this.rho, p, q);
+  }
+
+  geodesic(p: Vector4, q: Vector4): (t: number) => Vector4 {
+    const v = this.log(p, q);
+    return (t: number) => this.exp(p, v, t);
+  }
+
+  nullFrame(p: Vector4): { timelike: Vector4; spacelike: Vector4[] } {
+    return nullFrameFromMetric(this, p);
+  }
+
+  identity(): Matrix4 {
+    return new Matrix4();
+  }
+
+  transvection(p: Vector4, v: Vector4, t = 1): Matrix4 {
+    return transvection4(mink4, this.rho, p, v, t);
+  }
+
+  originMap(p: Vector4): Matrix4 {
+    const o = this.origin();
+    return this.transvection(o, this.log(o, p), 1);
+  }
+
+  apply(g: Matrix4, p: Vector4): Vector4 {
+    return p.clone().applyMatrix4(g);
+  }
+
+  compose(g: Matrix4, h: Matrix4): Matrix4 {
+    return g.clone().multiply(h);
+  }
+
+  inverse(g: Matrix4): Matrix4 {
+    return g.clone().invert();
+  }
+}

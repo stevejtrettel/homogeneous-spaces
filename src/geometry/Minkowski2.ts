@@ -1,4 +1,7 @@
 import { Vector3, Matrix3 } from 'three';
+import { mink } from '../math/minkowski';
+import { nullFrameFromMetric } from './frames';
+import type { Symmetric } from './capabilities';
 import type { Geometry } from './types';
 import type { Lorentzian } from './lorentzian';
 
@@ -9,7 +12,7 @@ import type { Lorentzian } from './lorentzian';
  * (timelike −, spacelike +, null 0). Geodesics are straight lines; isometries
  * are the Poincaré group (translations + boosts).
  */
-export class Minkowski2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector3> {
+export class Minkowski2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector3>, Symmetric<Vector3, Matrix3> {
   readonly dim = 2;
   readonly kind = 'minkowski';
   readonly curvature = 0;
@@ -24,9 +27,22 @@ export class Minkowski2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector
 
   /** Proper separation magnitude √|−Δt² + Δx²|. */
   distance(p: Vector3, q: Vector3): number {
+    return Math.sqrt(Math.abs(this.intervalSq(p, q)));
+  }
+
+  /** Signed squared interval −Δt² + Δx² (>0 spacelike, <0 timelike, 0 null). */
+  intervalSq(p: Vector3, q: Vector3): number {
     const dt = q.x - p.x;
     const dx = q.y - p.y;
-    return Math.sqrt(Math.abs(-dt * dt + dx * dx));
+    return -dt * dt + dx * dx;
+  }
+
+  metric(_p: Vector3, u: Vector3, v: Vector3): number {
+    return mink(u, v);
+  }
+
+  frameBasis(_p: Vector3): Vector3[] {
+    return [new Vector3(1, 0, 0), new Vector3(0, 1, 0)];
   }
 
   exp(p: Vector3, v: Vector3, t = 1): Vector3 {
@@ -42,16 +58,16 @@ export class Minkowski2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector
     return (t: number) => this.exp(p, v, t);
   }
 
-  /** Future-pointing null directions t ± x. */
-  nullBasis(_p: Vector3): [Vector3, Vector3] {
-    return [new Vector3(1, 1, 0), new Vector3(1, -1, 0)];
+  /** Orthonormal tangent frame: timelike t, spacelike x (null cone = t ± x). */
+  nullFrame(p: Vector3): { timelike: Vector3; spacelike: Vector3[] } {
+    return nullFrameFromMetric(this, p);
   }
 
   identity(): Matrix3 {
     return new Matrix3();
   }
 
-  translation(_p: Vector3, v: Vector3, t = 1): Matrix3 {
+  transvection(_p: Vector3, v: Vector3, t = 1): Matrix3 {
     return new Matrix3().set(
       1, 0, t * v.x,
       0, 1, t * v.y,
@@ -70,11 +86,23 @@ export class Minkowski2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector
     );
   }
 
+  originMap(p: Vector3): Matrix3 {
+    return new Matrix3().set(
+      1, 0, p.x,
+      0, 1, p.y,
+      0, 0, 1,
+    );
+  }
+
   apply(g: Matrix3, p: Vector3): Vector3 {
     return p.clone().applyMatrix3(g);
   }
 
   compose(g: Matrix3, h: Matrix3): Matrix3 {
     return g.clone().multiply(h);
+  }
+
+  inverse(g: Matrix3): Matrix3 {
+    return g.clone().invert();
   }
 }

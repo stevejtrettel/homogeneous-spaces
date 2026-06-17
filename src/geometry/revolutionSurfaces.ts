@@ -1,0 +1,50 @@
+import { arclengthSurface, type RotationalSurface } from './revolution';
+
+/**
+ * A small catalog of standard intrinsic surfaces, as `RotationalSurface`s. Each
+ * is defined once, by its own metric, and can be embedded into any geometry —
+ * the point of the system being to see the SAME surface across spaces.
+ *
+ * Several are given in the arclength form ds² + f(s)² dθ², where the Gaussian
+ * curvature is K = −f''/f, so the constant-curvature cases have especially clean
+ * profiles (f'' = −Kf): sphere f = sin, plane/cone f = s, pseudosphere f = e^{−s}.
+ */
+
+/** The round sphere of radius `R` (K = 1/R²): ds² = ds² + (R sin(s/R))² dθ². */
+export function roundSphere(R = 1): RotationalSurface {
+  return arclengthSurface((s) => R * Math.sin(s / R), 0, Math.PI * R);
+}
+
+/** A flat cylinder of the given `radius` and `height`: ds² = ds² + radius² dθ². */
+export function flatCylinder(radius = 0.6, height = 2): RotationalSurface {
+  return arclengthSurface(() => radius, 0, height);
+}
+
+/** A flat cone of half-angle `alpha` and slant `length`: ds² = ds² + (sin α · s)² dθ². */
+export function cone(alpha = Math.PI / 6, length = 1.5): RotationalSurface {
+  return arclengthSurface((s) => Math.sin(alpha) * s, 0, length);
+}
+
+/**
+ * The pseudosphere, constant curvature K = −1, in the upper-half-plane form
+ * ds² = (du² + dθ²)/u² — i.e. a(u) = b(u) = 1/u. This is a patch of H² as a
+ * surface of revolution. In E³ it is the tractricoid: r(u) = 1/u, valid for
+ * u ≥ 1 (the rim at u = 1, the infinite cusp as u → ∞); `uMin ≥ 1` is required
+ * to embed it there.
+ */
+export function pseudosphere(uMin = 1, uMax = 5): RotationalSurface {
+  return { a: (u) => 1 / u, b: (u) => 1 / u, uMin, uMax };
+}
+
+/**
+ * The catenoid (a minimal surface) with waist `c`: profile r = c·cosh(z/c), so
+ * a(u) = cosh(u/c) and b(u) = c·cosh(u/c) over u = z ∈ [−halfHeight, halfHeight].
+ */
+export function catenoid(c = 0.5, halfHeight = 1): RotationalSurface {
+  return {
+    a: (u) => Math.cosh(u / c),
+    b: (u) => c * Math.cosh(u / c),
+    uMin: -halfHeight,
+    uMax: halfHeight,
+  };
+}

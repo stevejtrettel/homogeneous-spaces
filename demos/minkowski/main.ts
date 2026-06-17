@@ -26,7 +26,7 @@ const N = 2;
 const step = 1.15;
 for (let i = -N; i <= N; i++) {
   for (let j = -N; j <= N; j++) {
-    app.add(mesh.lightcone(new GeoPoint(ev(i * step, j * step)), model, { armLength: 0.3, dotRadius: 0.035, color: 0xffe066 }));
+    app.add(mesh.lightcone(new GeoPoint(ev(i * step, j * step)), model, { size: 0.3, vertexRadius: 0.035, color: 0xffe066 }));
   }
 }
 

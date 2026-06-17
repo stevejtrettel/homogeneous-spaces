@@ -17,8 +17,8 @@ const mesh = new MeshBackend();
 const PI2 = Math.PI / 2;
 
 const frame = (p: THREE.Vector3) => {
-  const [a, b] = geom.nullBasis(p);
-  return { time: a.clone().add(b).multiplyScalar(0.5), space: a.clone().sub(b).multiplyScalar(0.5), light: a };
+  const f = geom.nullFrame(p);
+  return { time: f.timelike, space: f.spacelike[0], light: f.timelike.clone().add(f.spacelike[0]) };
 };
 
 interface Chart {
@@ -59,7 +59,7 @@ function build(name: string): void {
 
   for (const x of ch.xs) {
     for (const y of ch.ys) {
-      current.add(mesh.lightcone(new GeoPoint(un(x, y)), model, { armLength: 0.16, dotRadius: 0.028, color: 0xffe066 }));
+      current.add(mesh.lightcone(new GeoPoint(un(x, y)), model, { size: 0.16, vertexRadius: 0.028, color: 0xffe066 }));
     }
   }
 

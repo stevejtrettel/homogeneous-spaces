@@ -46,7 +46,7 @@ const A = model.unproject(new THREE.Vector3(0.55, 0.4, 0.1));
 const B = model.unproject(new THREE.Vector3(-0.5, -0.45, -0.1));
 const v = geom.log(A, B); // tangent at A pointing to B
 const glide = pingpong(6, sineInOut);
-app.add(mesh.point(new GeoPoint(A), model, { color: 0xff5a3c, radius: 0.09 }), { pose: (t) => geom.translation(A, v, glide(t)) });
+app.add(mesh.point(new GeoPoint(A), model, { color: 0xff5a3c, radius: 0.09 }), { pose: (t) => geom.transvection(A, v, glide(t)) });
 
 // Playback controls.
 app.params.gui.add({ playPause: () => app.timeline.togglePlay() }, 'playPause').name('Play / Pause');

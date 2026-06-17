@@ -1,6 +1,9 @@
 import { Vector3, Matrix3 } from 'three';
 import { mink } from '../math/minkowski';
-import { expQuadric, logQuadric, nullBasisQuadric, transvection } from '../math/lorentzQuadric';
+import { expQuadric, logQuadric, transvection } from '../math/lorentzQuadric';
+import { tangentSpanFromQuadric } from './tangents';
+import { nullFrameFromMetric } from './frames';
+import type { Symmetric } from './capabilities';
 import type { Geometry } from './types';
 import type { Lorentzian } from './lorentzian';
 
@@ -11,7 +14,7 @@ import type { Lorentzian } from './lorentzian';
  * quadric). Spacelike geodesics are closed (trig); timelike ones are open
  * (hyperbolic); null ones are straight lines. Isometries are O(2,1).
  */
-export class DeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector3> {
+export class DeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector3>, Symmetric<Vector3, Matrix3> {
   readonly dim = 2;
   readonly kind = 'desitter';
   readonly curvature: number;
@@ -38,6 +41,20 @@ export class DeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector3
     return Math.abs(a) <= 1 ? this.rho * Math.acos(a) : this.rho * Math.acosh(Math.abs(a));
   }
 
+  /** Signed squared interval ⟨log,log⟩ (>0 spacelike, <0 timelike, 0 null). */
+  intervalSq(p: Vector3, q: Vector3): number {
+    const v = this.log(p, q);
+    return mink(v, v);
+  }
+
+  metric(_p: Vector3, u: Vector3, v: Vector3): number {
+    return mink(u, v);
+  }
+
+  frameBasis(p: Vector3): Vector3[] {
+    return tangentSpanFromQuadric(mink, p);
+  }
+
   exp(p: Vector3, v: Vector3, t = 1): Vector3 {
     return expQuadric(mink, 1, this.rho, p, v, t);
   }
@@ -51,16 +68,21 @@ export class DeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector3
     return (t: number) => this.exp(p, v, t);
   }
 
-  nullBasis(p: Vector3): [Vector3, Vector3] {
-    return nullBasisQuadric(mink, p);
+  nullFrame(p: Vector3): { timelike: Vector3; spacelike: Vector3[] } {
+    return nullFrameFromMetric(this, p);
   }
 
   identity(): Matrix3 {
     return new Matrix3();
   }
 
-  translation(p: Vector3, v: Vector3, t = 1): Matrix3 {
+  transvection(p: Vector3, v: Vector3, t = 1): Matrix3 {
     return transvection(mink, this.rho, p, v, t);
+  }
+
+  originMap(p: Vector3): Matrix3 {
+    const o = this.origin();
+    return this.transvection(o, this.log(o, p), 1);
   }
 
   apply(g: Matrix3, p: Vector3): Vector3 {
@@ -69,5 +91,9 @@ export class DeSitter2 implements Geometry<Vector3, Matrix3>, Lorentzian<Vector3
 
   compose(g: Matrix3, h: Matrix3): Matrix3 {
     return g.clone().multiply(h);
+  }
+
+  inverse(g: Matrix3): Matrix3 {
+    return g.clone().invert();
   }
 }

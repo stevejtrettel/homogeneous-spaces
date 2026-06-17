@@ -7,7 +7,9 @@
     "dev": "node scripts/run-demo.mjs dev",
     "build": "node scripts/run-demo.mjs build",
     "preview": "node scripts/run-demo.mjs preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "lil-gui": "^0.20.0",
@@ -16,6 +18,7 @@
   "devDependencies": {
     "@types/three": "^0.181.0",
     "typescript": "~5.9.3",
-    "vite": "^7.2.4"
+    "vite": "^7.2.4",
+    "vitest": "^4.1.9"
   }
 }

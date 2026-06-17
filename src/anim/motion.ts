@@ -1,5 +1,6 @@
 import type { Geometry } from '../geometry/types';
 import { axisRotation } from '../geometry/surfaces';
+import { isSymmetric } from '../geometry/capabilities';
 import type { AnimateCallback } from '../core/types';
 
 /**
@@ -30,13 +31,35 @@ export function animateProp(obj: any, prop: string, valueFn: (time: number) => a
 // --- geometry-aware pose builders -------------------------------------------
 
 /**
- * Geodesic flow: the isometry translating along the geodesic through `p` with
- * tangent `v`, by parameter `t`. Applied as a pose it slides an object along
- * that geodesic (distance per unit time = |v|). Compose with an easing/pingpong
- * on the time argument for back-and-forth motion.
+ * Geodesic flow: the transvection along the geodesic through `p` with tangent
+ * `v`, by parameter `t`. Applied as a pose it slides an object along that
+ * geodesic (distance per unit time = |v|). Compose with an easing/pingpong on
+ * the time argument for back-and-forth motion.
+ *
+ * This is an isometry only in SYMMETRIC spaces, so it throws for spaces that are
+ * homogeneous but not symmetric (e.g. the BCV geometries with τ≠0). Use `spin`
+ * (rotation about the axis) or `glideTo` (group translation) there instead.
  */
 export function flowAlong<P, I>(geom: Geometry<P, I>, p: P, v: P): (t: number) => I {
-  return (t) => geom.translation(p, v, t);
+  if (!isSymmetric<P, I>(geom)) {
+    throw new Error(
+      `flowAlong: "${geom.kind}" is not a symmetric space, so transvection along a geodesic is not an isometry. Use spin() or glideTo() instead.`,
+    );
+  }
+  return (t) => geom.transvection(p, v, t);
+}
+
+/**
+ * Group glide: the isometry sending `p` to `exp(p, v, t)`, built from the group
+ * law (`originMap` + composition). Unlike `flowAlong` this is an isometry for
+ * EVERY homogeneous space — the right tool for translating objects in
+ * non-symmetric geometries. (In a symmetric space it agrees with `flowAlong`
+ * only up to the holonomy of parallel transport, but it always moves `p`
+ * correctly.)
+ */
+export function glideTo<P, I>(geom: Geometry<P, I>, p: P, v: P): (t: number) => I {
+  const fromP = geom.inverse(geom.originMap(p));
+  return (t) => geom.compose(geom.originMap(geom.exp(p, v, t)), fromP);
 }
 
 /**

@@ -1,10 +1,19 @@
 import { Vector3, Matrix3 } from 'three';
 import type { Geometry } from './types';
+import type { Lorentzian, LorentzFrame } from './lorentzian';
 import { Hyperbolic2 } from './Hyperbolic2';
 import { Spherical2 } from './Spherical2';
 import { Euclidean2 } from './Euclidean2';
+import { Minkowski2 } from './Minkowski2';
+import { DeSitter2 } from './DeSitter2';
+import { AntiDeSitter2 } from './AntiDeSitter2';
+import { nullFrameFromMetric } from './frames';
+import type { Symmetric, RevolutionMetric, Cylindrical, PolarBase } from './capabilities';
 
-/** A point of a product geometry M × R: a base point plus a height. */
+/** A Lorentzian factor that also exposes its signed squared interval. */
+type LorentzianBase<B> = Lorentzian<B> & { intervalSq(p: B, q: B): number };
+
+/** A point of a product geometry M × R: a base point plus a fibre coordinate. */
 export interface ProductPoint<B> {
   base: B;
   h: number;
@@ -17,35 +26,44 @@ export interface ProductIsometry<I> {
 }
 
 /**
- * The Riemannian product M × R of any base geometry M with a line.
- *
- * The product metric is ds² = ds²_base + dh², which makes everything reduce to
- * the base operations plus a linear height:
- *   - distance  = √(d_base² + Δh²)            (Pythagorean)
- *   - geodesics = (base geodesic at constant speed, height linear in t) — so a
- *     geodesic may point in ANY direction (horizontal, vertical, or diagonal),
- *     not just within a fibre or the base slice.
- *   - isometries = Isom(M) × translations of R.
- *
- * Because none of this depends on which base is used, the same class gives
- * H²×R, S²×R, E²×R (and later Lorentzian × R) — just wrap a different base.
+ * The shared structure of a product M × R, independent of the fibre's metric
+ * sign: geodesics split (a base geodesic at constant speed, the fibre linear in
+ * the parameter) and isometries are Isom(M) × translations of R. Only the
+ * `distance` (and, for Lorentzian fibres, the causal structure) depends on the
+ * sign, so subclasses just supply `distance`.
  */
-export class ProductR<B, I> implements Geometry<ProductPoint<B>, ProductIsometry<I>> {
+abstract class ProductBase<B, I>
+  implements Geometry<ProductPoint<B>, ProductIsometry<I>>, Symmetric<ProductPoint<B>, ProductIsometry<I>>
+{
   readonly base: Geometry<B, I>;
   readonly dim: number;
-  /** The base curvature (a product is not constant-curvature; this is informational). */
   readonly curvature: number;
   readonly kind: string;
+  /** Metric sign of the fibre direction: +1 spacelike fibre, −1 timelike fibre. */
+  protected readonly fibreSign: number = 1;
 
-  constructor(base: Geometry<B, I>) {
+  constructor(base: Geometry<B, I>, kind: string) {
     this.base = base;
     this.dim = base.dim + 1;
     this.curvature = base.curvature;
-    this.kind = `${base.kind}xR`;
+    this.kind = kind;
   }
 
-  distance(p: ProductPoint<B>, q: ProductPoint<B>): number {
-    return Math.hypot(this.base.distance(p.base, q.base), q.h - p.h);
+  abstract distance(p: ProductPoint<B>, q: ProductPoint<B>): number;
+
+  origin(): ProductPoint<B> {
+    return { base: this.base.origin(), h: 0 };
+  }
+
+  metric(p: ProductPoint<B>, u: ProductPoint<B>, v: ProductPoint<B>): number {
+    return this.base.metric(p.base, u.base, v.base) + this.fibreSign * u.h * v.h;
+  }
+
+  frameBasis(p: ProductPoint<B>): ProductPoint<B>[] {
+    const baseFrame = this.base.frameBasis(p.base);
+    const zero = (baseFrame[0] as any).clone().multiplyScalar(0) as B;
+    const lifted = baseFrame.map((b) => ({ base: b, h: 0 }));
+    return [...lifted, { base: zero, h: 1 }];
   }
 
   exp(p: ProductPoint<B>, v: ProductPoint<B>, t = 1): ProductPoint<B> {
@@ -65,8 +83,13 @@ export class ProductR<B, I> implements Geometry<ProductPoint<B>, ProductIsometry
     return { base: this.base.identity(), dz: 0 };
   }
 
-  translation(p: ProductPoint<B>, v: ProductPoint<B>, t = 1): ProductIsometry<I> {
-    return { base: this.base.translation(p.base, v.base, t), dz: t * v.h };
+  transvection(p: ProductPoint<B>, v: ProductPoint<B>, t = 1): ProductIsometry<I> {
+    const base = this.base as unknown as Symmetric<B, I>;
+    return { base: base.transvection(p.base, v.base, t), dz: t * v.h };
+  }
+
+  originMap(p: ProductPoint<B>): ProductIsometry<I> {
+    return { base: this.base.originMap(p.base), dz: p.h };
   }
 
   apply(g: ProductIsometry<I>, p: ProductPoint<B>): ProductPoint<B> {
@@ -77,12 +100,88 @@ export class ProductR<B, I> implements Geometry<ProductPoint<B>, ProductIsometry
     return { base: this.base.compose(g.base, h.base), dz: g.dz + h.dz };
   }
 
+  inverse(g: ProductIsometry<I>): ProductIsometry<I> {
+    return { base: this.base.inverse(g.base), dz: -g.dz };
+  }
+
   normalize(p: ProductPoint<B>): ProductPoint<B> {
     return { base: this.base.normalize(p.base), h: p.h };
   }
 }
 
-/** H²(k) × R. The base is the hyperbolic plane; the fibre is a line. */
+/**
+ * The Riemannian product M × R (positive-definite fibre): metric
+ * ds² = ds²_base + dh². Distance is Pythagorean.
+ */
+export class ProductR<B, I>
+  extends ProductBase<B, I>
+  implements RevolutionMetric<ProductPoint<B>, ProductIsometry<I>>
+{
+  constructor(base: Geometry<B, I>) {
+    super(base, `${base.kind}xR`);
+  }
+
+  distance(p: ProductPoint<B>, q: ProductPoint<B>): number {
+    return Math.hypot(this.base.distance(p.base, q.base), q.h - p.h);
+  }
+
+  private get polarBase(): PolarBase<B, I> {
+    return this.base as unknown as PolarBase<B, I>;
+  }
+
+  // Revolvable: revolve about a vertical fibre — base polar coordinates × height.
+  cylindrical(): Cylindrical<ProductPoint<B>> {
+    const base = this.polarBase;
+    return { point: (r, theta, h) => ({ base: base.polar(r, theta), h }) };
+  }
+
+  axisRotation(angle: number): ProductIsometry<I> {
+    return { base: this.polarBase.rotateAboutOrigin(angle), dz: 0 };
+  }
+
+  // RevolutionMetric: the base supplies W(r); the fibre is flat ℝ, so V ≡ 1.
+  circumRadius(r: number): number {
+    return this.polarBase.circumRadius(r);
+  }
+
+  axialStretch(_r: number): number {
+    return 1;
+  }
+
+  radiusForCircum(b: number): number {
+    return this.polarBase.radiusForCircum(b);
+  }
+}
+
+/**
+ * The Lorentzian product M × R with a TIMELIKE fibre: metric
+ * ds² = ds²_base − dt², a static spacetime over a Riemannian base (S²×ℝ is the
+ * Einstein static universe, H²×ℝ the static hyperbolic spacetime, E²×ℝ flat 2+1
+ * Minkowski). The fibre coordinate is time; a point's light cone has the fibre
+ * direction timelike and the base tangent plane spacelike.
+ */
+export class LorentzProductR<B, I> extends ProductBase<B, I> implements Lorentzian<ProductPoint<B>> {
+  protected readonly fibreSign = -1;
+
+  constructor(base: Geometry<B, I>) {
+    super(base, `${base.kind}xTime`);
+  }
+
+  /** Lorentzian interval magnitude √|d_base² − Δt²|. */
+  distance(p: ProductPoint<B>, q: ProductPoint<B>): number {
+    const db = this.base.distance(p.base, q.base);
+    const dt = q.h - p.h;
+    return Math.sqrt(Math.abs(db * db - dt * dt));
+  }
+
+  /** Light-cone frame: the fibre direction is timelike, the base tangent plane spacelike. */
+  nullFrame(p: ProductPoint<B>): LorentzFrame<ProductPoint<B>> {
+    return nullFrameFromMetric(this, p);
+  }
+}
+
+// Riemannian products M² × R.
+/** H²(k) × R. */
 export class H2xR extends ProductR<Vector3, Matrix3> {
   declare readonly base: Hyperbolic2;
   constructor(k = -1) {
@@ -90,7 +189,7 @@ export class H2xR extends ProductR<Vector3, Matrix3> {
   }
 }
 
-/** S²(k) × R. The base is the round sphere; the fibre is a line. */
+/** S²(k) × R. */
 export class S2xR extends ProductR<Vector3, Matrix3> {
   declare readonly base: Spherical2;
   constructor(k = 1) {
@@ -98,10 +197,85 @@ export class S2xR extends ProductR<Vector3, Matrix3> {
   }
 }
 
-/** E² × R (= E³, but kept in product coordinates for uniformity). */
+/** E² × R (= E³, in product coordinates). */
 export class E2xR extends ProductR<Vector3, Matrix3> {
   declare readonly base: Euclidean2;
   constructor() {
     super(new Euclidean2());
+  }
+}
+
+// Lorentzian products M² × R_time (static spacetimes).
+/** H²(k) × ℝ_time — the static hyperbolic spacetime. */
+export class H2xTime extends LorentzProductR<Vector3, Matrix3> {
+  declare readonly base: Hyperbolic2;
+  constructor(k = -1) {
+    super(new Hyperbolic2(k));
+  }
+}
+
+/** S²(k) × ℝ_time — the Einstein static universe (2+1). */
+export class S2xTime extends LorentzProductR<Vector3, Matrix3> {
+  declare readonly base: Spherical2;
+  constructor(k = 1) {
+    super(new Spherical2(k));
+  }
+}
+
+/** E² × ℝ_time — flat 2+1 Minkowski, in product coordinates. */
+export class E2xTime extends LorentzProductR<Vector3, Matrix3> {
+  declare readonly base: Euclidean2;
+  constructor() {
+    super(new Euclidean2());
+  }
+}
+
+/**
+ * The Lorentzian product M × R with a SPACELIKE fibre over a LORENTZIAN base:
+ * metric ds² = ds²_base + dz², where ds²_base is itself indefinite. The total
+ * space is Lorentzian (the base supplies the time direction). This is the OTHER
+ * stacking: dS₂×ℝ, AdS₂×ℝ, R^{1,1}×ℝ — distinct from the irreducible dS₃/AdS₃.
+ * A point's light cone is the base cone (timelike + base spacelike) widened by
+ * the new spacelike fibre.
+ */
+export class LorentzBaseProductR<B, I> extends ProductBase<B, I> implements Lorentzian<ProductPoint<B>> {
+  constructor(base: Geometry<B, I> & LorentzianBase<B>) {
+    super(base, `${base.kind}xR`);
+  }
+
+  /** Lorentzian interval magnitude √|interval_base² + Δz²|. */
+  distance(p: ProductPoint<B>, q: ProductPoint<B>): number {
+    const bSq = (this.base as unknown as LorentzianBase<B>).intervalSq(p.base, q.base);
+    const dz = q.h - p.h;
+    return Math.sqrt(Math.abs(bSq + dz * dz));
+  }
+
+  /** Light-cone frame: the base's timelike/spacelike frame, plus the fibre as an extra spacelike direction. */
+  nullFrame(p: ProductPoint<B>): LorentzFrame<ProductPoint<B>> {
+    return nullFrameFromMetric(this, p);
+  }
+}
+
+/** R^{1,1} × R — flat 2+1 Minkowski over a Minkowski base (≅ E²×ℝ_time). */
+export class M2xR extends LorentzBaseProductR<Vector3, Matrix3> {
+  declare readonly base: Minkowski2;
+  constructor() {
+    super(new Minkowski2());
+  }
+}
+
+/** dS₂(k) × R — de Sitter 2 stacked along a spacelike line. */
+export class dS2xR extends LorentzBaseProductR<Vector3, Matrix3> {
+  declare readonly base: DeSitter2;
+  constructor(k = 1) {
+    super(new DeSitter2(k));
+  }
+}
+
+/** AdS₂(k) × R — anti-de Sitter 2 stacked along a spacelike line. */
+export class AdS2xR extends LorentzBaseProductR<Vector3, Matrix3> {
+  declare readonly base: AntiDeSitter2;
+  constructor(k = -1) {
+    super(new AntiDeSitter2(k));
   }
 }

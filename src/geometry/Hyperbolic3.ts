@@ -1,5 +1,8 @@
 import { Vector4, Matrix4 } from 'three';
 import { mink4, boost4 } from '../math/minkowski4';
+import { tangentSpanFromQuadric } from './tangents';
+import { givens4 } from '../math/rotation';
+import type { Symmetric, RevolutionMetric, Cylindrical } from './capabilities';
 import type { Geometry } from './types';
 
 /**
@@ -8,7 +11,7 @@ import type { Geometry } from './types';
  * a point being a Vector4 (t, x, y, z) with t timelike. Isometries are Lorentz
  * boosts in O(3,1). Identical formulas to Hyperbolic2 over the 4D form.
  */
-export class Hyperbolic3 implements Geometry<Vector4, Matrix4> {
+export class Hyperbolic3 implements Geometry<Vector4, Matrix4>, Symmetric<Vector4, Matrix4>, RevolutionMetric<Vector4, Matrix4> {
   readonly dim = 3;
   readonly kind = 'hyperbolic';
   readonly curvature: number;
@@ -37,6 +40,14 @@ export class Hyperbolic3 implements Geometry<Vector4, Matrix4> {
     return this.rho * Math.acosh(Math.max(1, c));
   }
 
+  metric(_p: Vector4, u: Vector4, v: Vector4): number {
+    return mink4(u, v);
+  }
+
+  frameBasis(p: Vector4): Vector4[] {
+    return tangentSpanFromQuadric(mink4, p);
+  }
+
   exp(p: Vector4, v: Vector4, t = 1): Vector4 {
     const s2 = mink4(v, v);
     if (s2 <= 1e-18) return p.clone();
@@ -63,7 +74,7 @@ export class Hyperbolic3 implements Geometry<Vector4, Matrix4> {
     return new Matrix4();
   }
 
-  translation(p: Vector4, v: Vector4, t = 1): Matrix4 {
+  transvection(p: Vector4, v: Vector4, t = 1): Matrix4 {
     const s2 = mink4(v, v);
     if (s2 <= 1e-18) return new Matrix4();
     const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
@@ -72,11 +83,52 @@ export class Hyperbolic3 implements Geometry<Vector4, Matrix4> {
     return boost4(e0, u, phi);
   }
 
+  originMap(p: Vector4): Matrix4 {
+    const o = this.origin();
+    return this.transvection(o, this.log(o, p), 1);
+  }
+
+  // Revolvable: revolve about the geodesic axis (t-axis through the origin).
+  cylindrical(): Cylindrical<Vector4> {
+    const O = new Vector4(this.rho, 0, 0, 0);
+    const T = new Vector4(0, 1, 0, 0);
+    const N1 = new Vector4(0, 0, 1, 0);
+    const N2 = new Vector4(0, 0, 0, 1);
+    return {
+      point: (r, theta, h) => {
+        const F = this.exp(O, T, h);
+        const N = N1.clone().multiplyScalar(Math.cos(theta)).addScaledVector(N2, Math.sin(theta));
+        return this.exp(F, N, r);
+      },
+    };
+  }
+
+  axisRotation(angle: number): Matrix4 {
+    return givens4(2, 3, angle);
+  }
+
+  // RevolutionMetric: ds²_cyl = dr² + (ρ sinh(r/ρ))² dθ² + (cosh(r/ρ))² dh².
+  circumRadius(r: number): number {
+    return this.rho * Math.sinh(r / this.rho);
+  }
+
+  axialStretch(r: number): number {
+    return Math.cosh(r / this.rho);
+  }
+
+  radiusForCircum(b: number): number {
+    return this.rho * Math.asinh(b / this.rho);
+  }
+
   apply(g: Matrix4, p: Vector4): Vector4 {
     return p.clone().applyMatrix4(g);
   }
 
   compose(g: Matrix4, h: Matrix4): Matrix4 {
     return g.clone().multiply(h);
+  }
+
+  inverse(g: Matrix4): Matrix4 {
+    return g.clone().invert();
   }
 }

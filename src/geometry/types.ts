@@ -31,6 +31,27 @@ export interface Geometry<P = Point, I = Isometry> {
    */
   distance(p: P, q: P): number;
 
+  /**
+   * The metric: the inner product of tangent vectors `u`, `v` at `p`. Indefinite
+   * for Lorentzian geometries. This is the one primitive that does NOT assume a
+   * quadric — every metric geometry has it, and frames, light cones and the
+   * numerical geodesic engine all derive from it. Quadric geometries realize it
+   * as the ambient form restricted to the tangent space.
+   */
+  metric(p: P, u: P, v: P): number;
+
+  /**
+   * A spanning set of tangent directions at `p` (rank `dim`, not necessarily
+   * orthonormal nor minimal). Combined with `metric`, this yields orthonormal
+   * frames / null cones generically (see geometry/frames.ts). Quadric geometries
+   * return the ambient basis projected onto T_pM; chart geometries return their
+   * coordinate directions.
+   */
+  frameBasis(p: P): P[];
+
+  /** The basepoint of the canonical chart (the "origin" the models center on). */
+  origin(): P;
+
   /** Exponential map: flow from `p` along tangent `v` for parameter `t`. */
   exp(p: P, v: P, t?: number): P;
 
@@ -46,10 +67,17 @@ export interface Geometry<P = Point, I = Isometry> {
 
   // Isometries (the group action) — the engine of animation.
   identity(): I;
-  /** The isometry that translates along the geodesic through `p` with tangent `v`. */
-  translation(p: P, v: P, t?: number): I;
+  /**
+   * The canonical isometry taking `origin()` to `p`. Exists for every homogeneous
+   * space (the homogeneity witness) — unlike `translation`, which is an isometry
+   * only in symmetric spaces. Use this (and the group law) to place/move objects
+   * in spaces that are homogeneous but not symmetric.
+   */
+  originMap(p: P): I;
   apply(g: I, p: P): P;
   compose(g: I, h: I): I;
+  /** The inverse group element. */
+  inverse(g: I): I;
 
   /** Project a drifting point back exactly onto the space. */
   normalize(p: P): P;

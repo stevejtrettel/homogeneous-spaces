@@ -1,4 +1,6 @@
 import { Vector3, Matrix3 } from 'three';
+import { givens3 } from '../math/rotation';
+import type { Symmetric, PolarBase } from './capabilities';
 import type { Geometry, Point, Tangent, Isometry } from './types';
 
 /**
@@ -8,7 +10,7 @@ import type { Geometry, Point, Tangent, Isometry } from './types';
  * group acts by 3×3 affine matrices (translations and rotations), uniform with
  * the linear isometries of the curved geometries. Geodesics are straight lines.
  */
-export class Euclidean2 implements Geometry {
+export class Euclidean2 implements Geometry, Symmetric<Point, Isometry>, PolarBase<Point, Isometry> {
   readonly dim = 2;
   readonly kind = 'euclidean';
   readonly curvature = 0;
@@ -23,6 +25,14 @@ export class Euclidean2 implements Geometry {
 
   distance(p: Point, q: Point): number {
     return Math.hypot(q.x - p.x, q.y - p.y);
+  }
+
+  metric(_p: Point, u: Tangent, v: Tangent): number {
+    return u.x * v.x + u.y * v.y;
+  }
+
+  frameBasis(_p: Point): Tangent[] {
+    return [new Vector3(1, 0, 0), new Vector3(0, 1, 0)];
   }
 
   exp(p: Point, v: Tangent, t = 1): Point {
@@ -42,10 +52,36 @@ export class Euclidean2 implements Geometry {
     return new Matrix3();
   }
 
-  translation(_p: Point, v: Tangent, t = 1): Isometry {
+  transvection(_p: Point, v: Tangent, t = 1): Isometry {
     return new Matrix3().set(
       1, 0, t * v.x,
       0, 1, t * v.y,
+      0, 0, 1,
+    );
+  }
+
+  // PolarBase: revolution about the origin (used when this is a product base).
+  polar(r: number, theta: number): Point {
+    return new Vector3(r * Math.cos(theta), r * Math.sin(theta), 1);
+  }
+
+  rotateAboutOrigin(angle: number): Isometry {
+    return givens3(0, 1, angle);
+  }
+
+  // Circumradius of the base polar metric dr² + r² dθ².
+  circumRadius(r: number): number {
+    return r;
+  }
+
+  radiusForCircum(b: number): number {
+    return b;
+  }
+
+  originMap(p: Point): Isometry {
+    return new Matrix3().set(
+      1, 0, p.x,
+      0, 1, p.y,
       0, 0, 1,
     );
   }
@@ -56,5 +92,9 @@ export class Euclidean2 implements Geometry {
 
   compose(g: Isometry, h: Isometry): Isometry {
     return g.clone().multiply(h);
+  }
+
+  inverse(g: Isometry): Isometry {
+    return g.clone().invert();
   }
 }

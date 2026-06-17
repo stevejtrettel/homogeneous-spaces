@@ -41,7 +41,14 @@ npm run dev animation            # pose/param tracks: spinning generator, glidin
 npm run dev minkowski            # Lorentzian R^{1,1}: cone field + null/timelike/spacelike geodesics
 npm run dev rindler              # the Rindler wedge: horizon, accelerated worldlines, light ray
 npm run dev desitter             # de Sitter dS₂ — chart dropdown: conformal / static / flat / closed
-npm run dev antidesitter         # anti-de Sitter AdS₂ — chart dropdown: conformal / Poincaré / Rindler
+npm run dev antidesitter         # anti-de Sitter AdS₂ — chart dropdown: conformal / Poincaré
+npm run dev minkowski3           # Minkowski R^{2,1} in R³ — light cones are real double cones
+npm run dev desitter3            # de Sitter dS₃ (flat/inflation) in R³
+npm run dev antidesitter3        # anti-de Sitter AdS₃ (Poincaré patch) in R³
+npm run dev h2xtime              # H²×ℝ_time (static hyperbolic spacetime) — light cones over the disk, time vertical
+npm run dev s2xtime              # S²×ℝ_time (Einstein static universe), time vertical
+npm run dev ds2xr                # dS₂×ℝ — Lorentzian base × spacelike line (the other stacking)
+npm run dev ads2xr               # AdS₂×ℝ — Lorentzian base × spacelike line
 ```
 
 Each demo is a folder under `demos/<name>/main.ts`. Use `npm run build <demo>` for a

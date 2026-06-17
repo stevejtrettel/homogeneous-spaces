@@ -1,5 +1,8 @@
 import { Vector3, Matrix3 } from 'three';
 import { mink, boost } from '../math/minkowski';
+import { tangentSpanFromQuadric } from './tangents';
+import { givens3 } from '../math/rotation';
+import type { Symmetric, PolarBase } from './capabilities';
 import type { Geometry, Point, Tangent, Isometry } from './types';
 
 /**
@@ -13,7 +16,7 @@ import type { Geometry, Point, Tangent, Isometry } from './types';
  * Formulas are written with ρ explicit so the k < 0 family is a single code
  * path (and matches the future unified ConstantCurvature(k)).
  */
-export class Hyperbolic2 implements Geometry {
+export class Hyperbolic2 implements Geometry, Symmetric<Point, Isometry>, PolarBase<Point, Isometry> {
   readonly dim = 2;
   readonly kind = 'hyperbolic';
   readonly curvature: number;
@@ -42,6 +45,14 @@ export class Hyperbolic2 implements Geometry {
   distance(p: Point, q: Point): number {
     const c = -mink(p, q) / (this.rho * this.rho);
     return this.rho * Math.acosh(Math.max(1, c));
+  }
+
+  metric(_p: Point, u: Tangent, v: Tangent): number {
+    return mink(u, v);
+  }
+
+  frameBasis(p: Point): Tangent[] {
+    return tangentSpanFromQuadric(mink, p);
   }
 
   exp(p: Point, v: Tangent, t = 1): Point {
@@ -73,7 +84,7 @@ export class Hyperbolic2 implements Geometry {
     return new Matrix3();
   }
 
-  translation(p: Point, v: Tangent, t = 1): Isometry {
+  transvection(p: Point, v: Tangent, t = 1): Isometry {
     const s2 = mink(v, v);
     if (s2 <= 1e-18) return new Matrix3();
     const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
@@ -82,11 +93,39 @@ export class Hyperbolic2 implements Geometry {
     return boost(e0, u, phi);
   }
 
+  originMap(p: Point): Isometry {
+    const o = this.origin();
+    return this.transvection(o, this.log(o, p), 1);
+  }
+
+  // PolarBase: revolution about the origin (used when this is a product base).
+  polar(r: number, theta: number): Point {
+    const dir = new Vector3(0, Math.cos(theta), Math.sin(theta));
+    return this.exp(this.origin(), dir, r);
+  }
+
+  rotateAboutOrigin(angle: number): Isometry {
+    return givens3(1, 2, angle);
+  }
+
+  // Circumradius of the base polar metric dr² + (ρ sinh(r/ρ))² dθ².
+  circumRadius(r: number): number {
+    return this.rho * Math.sinh(r / this.rho);
+  }
+
+  radiusForCircum(b: number): number {
+    return this.rho * Math.asinh(b / this.rho);
+  }
+
   apply(g: Isometry, p: Point): Point {
     return p.clone().applyMatrix3(g);
   }
 
   compose(g: Isometry, h: Isometry): Isometry {
     return g.clone().multiply(h);
+  }
+
+  inverse(g: Isometry): Isometry {
+    return g.clone().invert();
   }
 }

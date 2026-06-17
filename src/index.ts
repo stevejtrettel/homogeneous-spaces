@@ -18,13 +18,30 @@ export { Spherical3 } from './geometry/Spherical3';
 export { Euclidean3 } from './geometry/Euclidean3';
 // Geometry — products M × R
 export { ProductR, H2xR, S2xR, E2xR } from './geometry/ProductR';
+export { LorentzProductR, H2xTime, S2xTime, E2xTime } from './geometry/ProductR';
+export { LorentzBaseProductR, M2xR, dS2xR, AdS2xR } from './geometry/ProductR';
 export type { ProductPoint, ProductIsometry } from './geometry/ProductR';
-// Geometry — Lorentzian
+// Geometry — Lorentzian (2D)
 export { Minkowski2 } from './geometry/Minkowski2';
 export { DeSitter2 } from './geometry/DeSitter2';
 export { AntiDeSitter2 } from './geometry/AntiDeSitter2';
+// Geometry — Lorentzian (3D)
+export { Minkowski3 } from './geometry/Minkowski3';
+export { DeSitter3 } from './geometry/DeSitter3';
+export { AntiDeSitter3 } from './geometry/AntiDeSitter3';
 export { isLorentzian } from './geometry/lorentzian';
-export type { Lorentzian } from './geometry/lorentzian';
+export type { Lorentzian, LorentzFrame } from './geometry/lorentzian';
+// Geometry capabilities (duck-typed, queried with the guards)
+export { isSymmetric, isRevolvable, isPolarBase, isRevolutionMetric } from './geometry/capabilities';
+export type { Symmetric, Revolvable, RevolutionMetric, PolarBase } from './geometry/capabilities';
+// Surfaces of revolution: intrinsic surfaces + embedder + catalog
+export { arclengthSurface, rotationalProfile, embedRotational, embeddableDomain } from './geometry/revolution';
+export type { RotationalSurface, RevolutionProfile, EmbedOptions } from './geometry/revolution';
+export { roundSphere, flatCylinder, cone, pseudosphere, catenoid } from './geometry/revolutionSurfaces';
+// Numerical geodesic engine (for geometries with no closed-form exp/log, e.g. BCV)
+export { NumericGeometry } from './geometry/NumericGeometry';
+export { expNumeric, logNumeric, distanceNumeric, christoffel, quadForm } from './math/numeric/geodesic';
+export type { MetricFn } from './math/numeric/geodesic';
 
 // Models — 2D
 export type { Model, Domain } from './models/types';
@@ -53,6 +70,10 @@ export { DeSitterClosed } from './models/lorentzian/DeSitterClosed';
 export { DeSitterPainleve } from './models/lorentzian/DeSitterPainleve';
 export { AntiDeSitterConformal } from './models/lorentzian/AntiDeSitterConformal';
 export { AntiDeSitterPoincare } from './models/lorentzian/AntiDeSitterPoincare';
+// Models — Lorentzian (3D, renderDim 3)
+export { MinkowskiInertial3 } from './models/lorentzian/MinkowskiInertial3';
+export { DeSitterFlat3 } from './models/lorentzian/DeSitterFlat3';
+export { AntiDeSitterPoincare3 } from './models/lorentzian/AntiDeSitterPoincare3';
 
 // Primitives
 export type { Drawable } from './primitives/types';
@@ -64,7 +85,7 @@ export { plane, verticalSlice, horizontalSlice, cylindrical, surfaceOfRevolution
 export type { Cylindrical, RevolutionOptions } from './geometry/surfaces';
 
 // Animation
-export { animatePose, animateProp, flowAlong, spin } from './anim/motion';
+export { animatePose, animateProp, flowAlong, glideTo, spin } from './anim/motion';
 export type { Poseable } from './anim/motion';
 export { linear, smoothstep, smootherstep, sineInOut, easeIn, easeOut, loop, pingpong, keyframes } from './anim/easing';
 export type { Easing } from './anim/easing';
