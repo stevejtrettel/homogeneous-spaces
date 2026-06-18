@@ -60,6 +60,10 @@ export { Stereographic3 } from './models/spherical/Stereographic3';
 export { EuclideanSpace } from './models/euclidean/EuclideanSpace';
 // Models — products M × R
 export { StackedModel } from './models/product/StackedModel';
+// Models — geodesic-cylindrical display chart (revolutions about a vertical axis)
+export { CylinderModel } from './models/CylinderModel';
+// Models — embedding (quadric-in-R³) view of the 2D geometries (sphere / hyperboloids)
+export { HyperboloidModel } from './models/HyperboloidModel';
 // Models — Lorentzian
 export { MinkowskiPlane } from './models/lorentzian/MinkowskiPlane';
 export { MinkowskiRindler } from './models/lorentzian/MinkowskiRindler';

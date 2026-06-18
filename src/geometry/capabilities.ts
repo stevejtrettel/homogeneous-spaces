@@ -32,6 +32,12 @@ export interface Revolvable<P, I> {
   cylindrical(): Cylindrical<P>;
   /** The isometry rotating by `angle` about that axis (the "spin"). */
   axisRotation(angle: number): I;
+  /**
+   * Inverse of `cylindrical().point`: recover `(r, θ, h)` from a point. Optional —
+   * needed by the geodesic-cylindrical display chart (`CylinderModel`), which lays
+   * the axis vertical and the spatial slice in geodesic-polar.
+   */
+  toCylindrical?(p: P): { r: number; theta: number; h: number };
 }
 
 /**
@@ -47,6 +53,14 @@ export interface RevolutionMetric<P, I> extends Revolvable<P, I> {
   axialStretch(r: number): number;
   /** W⁻¹(b): the axis-distance r whose circumradius is b. */
   radiusForCircum(b: number): number;
+  /**
+   * ε, the causal sign of the axis in ds²_cyl = dr² + W²dθ² + ε V²dh²: +1 for a
+   * spacelike axis (Riemannian ambient), −1 for a timelike axis (Lorentzian
+   * ambient — the only way to revolve with a compact rotation). Optional: the
+   * embedder defaults it to −1 for Lorentzian geometries and +1 otherwise, so
+   * geometries normally don't implement it.
+   */
+  axisSign?(): number;
 }
 
 /** A 2D geometry with rotation about and polar coordinates around its origin. */

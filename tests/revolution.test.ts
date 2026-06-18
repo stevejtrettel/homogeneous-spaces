@@ -3,6 +3,9 @@ import { Hyperbolic3 } from '../src/geometry/Hyperbolic3';
 import { Spherical3 } from '../src/geometry/Spherical3';
 import { Euclidean3 } from '../src/geometry/Euclidean3';
 import { H2xR, S2xR, E2xR } from '../src/geometry/ProductR';
+import { Minkowski3 } from '../src/geometry/Minkowski3';
+import { DeSitter3 } from '../src/geometry/DeSitter3';
+import { AntiDeSitter3 } from '../src/geometry/AntiDeSitter3';
 import { cylindrical } from '../src/geometry/surfaces';
 import { rotationalProfile, embedRotational, embeddableDomain, arclengthSurface, type RotationalSurface } from '../src/geometry/revolution';
 import { roundSphere, flatCylinder, pseudosphere } from '../src/geometry/revolutionSurfaces';
@@ -88,7 +91,7 @@ describe('pseudosphere a(u)=b(u)=1/u embeds as the E³ tractricoid', () => {
   });
 
   it('cannot embed below the rim (u < 1) in E³', () => {
-    expect(() => rotationalProfile(pseudosphere(0.5, 5), E3)).toThrow(/slope condition/);
+    expect(() => rotationalProfile(pseudosphere(0.5, 5), E3)).toThrow(/r'\(u\)² ≤ a\(u\)² violated|does not embed/);
   });
 
   it('H³ and H²×R embed the full steep pseudosphere [0.1,100] consistently (no throw)', () => {
@@ -112,6 +115,49 @@ describe('pseudosphere a(u)=b(u)=1/u embeds as the E³ tractricoid', () => {
     near(s3.uMin, Math.SQRT2, 0.03); near(s3.uMax, 6, 0.03);    // S³: u ≥ √2
     const h3 = embeddableDomain(surf, new Hyperbolic3(-1))!;
     near(h3.uMin, 0.5, 0.03); near(h3.uMax, 6, 0.03);           // H³: all of it
+  });
+});
+
+describe('Lorentzian surfaces of revolution (timelike axis, spacelike surface)', () => {
+  it('induced metric still matches a²,b² (Minkowski³ and dS³, interior of the band)', () => {
+    // Minkowski³: the pseudosphere embeds on the half (0,1]; test interior.
+    matches(new Minkowski3(), pseudosphere(0.3, 1), [0.5, 0.7, 0.9]);
+    // dS³: it embeds on the strip (1,√2]; test strictly inside (away from horizon u=1).
+    matches(new DeSitter3(1), pseudosphere(1.05, 1.4), [1.12, 1.25, 1.35], 1e-2);
+  });
+
+  it('embeddableDomain gives the right band per Lorentzian geometry', () => {
+    // Minkowski³: causal cutoff only → a half, upper-bounded at u=1.
+    const m = embeddableDomain(pseudosphere(0.3, 5), new Minkowski3())!;
+    near(m.uMin, 0.3, 0.02); near(m.uMax, 1, 0.02);
+    // dS³: compactness below (u≥1) + causality above (u≤√2) → a STRIP.
+    const ds = embeddableDomain(pseudosphere(0.5, 5), new DeSitter3(1))!;
+    near(ds.uMin, 1, 0.02); near(ds.uMax, Math.SQRT2, 0.02);
+    // AdS³ at ρ=1 (curvature −1, same as the surface): nothing embeds.
+    expect(embeddableDomain(pseudosphere(0.5, 5), new AntiDeSitter3(-1))).toBeNull();
+    // AdS³ at ρ=2 (gentler than the surface): a half opens up, capped at √(1−1/ρ²)=√3/2.
+    const ads = embeddableDomain(pseudosphere(0.3, 5), new AntiDeSitter3(-0.25))!;
+    near(ads.uMin, 0.3, 0.02); near(ads.uMax, Math.sqrt(3) / 2, 0.02);
+  });
+});
+
+describe('toCylindrical inverts cylindrical().point (for the Lorentzian cylinder chart)', () => {
+  const geoms = [
+    { name: 'Minkowski3', geom: new Minkowski3() as any },
+    { name: 'DeSitter3', geom: new DeSitter3(1) as any },
+    { name: 'AntiDeSitter3', geom: new AntiDeSitter3(-1) as any },
+  ];
+  geoms.forEach(({ name, geom }) => {
+    it(name, () => {
+      const cyl = geom.cylindrical();
+      for (const [r, theta, h] of [[0.5, 0.7, 0.3], [0.9, -1.2, -0.4], [0.3, 2.5, 0.8]]) {
+        const back = geom.toCylindrical(cyl.point(r, theta, h));
+        near(back.r, r, 1e-6);
+        near(Math.cos(back.theta), Math.cos(theta), 1e-6); // θ mod 2π
+        near(Math.sin(back.theta), Math.sin(theta), 1e-6);
+        near(back.h, h, 1e-6);
+      }
+    });
   });
 });
 

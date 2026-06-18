@@ -3,7 +3,8 @@ import { mink4 } from '../math/minkowski4';
 import { expQuadric4, logQuadric4, transvection4 } from '../math/lorentzQuadric4';
 import { tangentSpanFromQuadric } from './tangents';
 import { nullFrameFromMetric } from './frames';
-import type { Symmetric } from './capabilities';
+import { givens4 } from '../math/rotation';
+import type { Symmetric, RevolutionMetric, Cylindrical } from './capabilities';
 import type { Geometry } from './types';
 import type { Lorentzian } from './lorentzian';
 
@@ -13,7 +14,9 @@ import type { Lorentzian } from './lorentzian';
  * (signature −,+,+,+). The 3D analogue of dS₂; isometries are O(3,1). A point's
  * light cone is a double cone.
  */
-export class DeSitter3 implements Geometry<Vector4, Matrix4>, Lorentzian<Vector4>, Symmetric<Vector4, Matrix4> {
+export class DeSitter3
+  implements Geometry<Vector4, Matrix4>, Lorentzian<Vector4>, Symmetric<Vector4, Matrix4>, RevolutionMetric<Vector4, Matrix4>
+{
   readonly dim = 3;
   readonly kind = 'desitter';
   readonly curvature: number;
@@ -87,5 +90,48 @@ export class DeSitter3 implements Geometry<Vector4, Matrix4>, Lorentzian<Vector4
 
   inverse(g: Matrix4): Matrix4 {
     return g.clone().invert();
+  }
+
+  // Revolution about a TIMELIKE geodesic axis: spatial sections are 2-spheres, so
+  // W = ρ sin(r/ρ) caps at the equator (W_max = ρ). ds²_cyl = dr² + W²dθ² − V²dh²
+  // with V = cos(r/ρ) → 0 at the cosmological horizon (axisSign inferred −1).
+  cylindrical(): Cylindrical<Vector4> {
+    const O = new Vector4(0, this.rho, 0, 0);
+    const T = new Vector4(1, 0, 0, 0); // timelike
+    const N1 = new Vector4(0, 0, 1, 0);
+    const N2 = new Vector4(0, 0, 0, 1);
+    return {
+      point: (r, theta, h) => {
+        const F = this.exp(O, T, h);
+        const N = N1.clone().multiplyScalar(Math.cos(theta)).addScaledVector(N2, Math.sin(theta));
+        return this.exp(F, N, r);
+      },
+    };
+  }
+
+  axisRotation(angle: number): Matrix4 {
+    return givens4(2, 3, angle); // spatial rotation
+  }
+
+  toCylindrical(p: Vector4): { r: number; theta: number; h: number } {
+    const rho = this.rho;
+    // spatial part (x2,x3) = ρ sin(r/ρ) (cosθ, sinθ); axis part (x0,x1) with tanh(h/ρ)=x0/x1.
+    const sp = Math.hypot(p.z, p.w);
+    const theta = Math.atan2(p.w, p.z);
+    const r = rho * Math.asin(Math.min(1, sp / rho));
+    const ratio = Math.max(-1 + 1e-12, Math.min(1 - 1e-12, p.x / p.y));
+    return { r, theta, h: rho * Math.atanh(ratio) };
+  }
+
+  circumRadius(r: number): number {
+    return this.rho * Math.sin(r / this.rho);
+  }
+
+  axialStretch(r: number): number {
+    return Math.cos(r / this.rho);
+  }
+
+  radiusForCircum(b: number): number {
+    return this.rho * Math.asin(b / this.rho); // NaN if b > ρ (no room past the equator)
   }
 }

@@ -1,7 +1,8 @@
 import { Vector4, Matrix4 } from 'three';
 import { mink4 } from '../math/minkowski4';
 import { nullFrameFromMetric } from './frames';
-import type { Symmetric } from './capabilities';
+import { givens4 } from '../math/rotation';
+import type { Symmetric, RevolutionMetric, Cylindrical } from './capabilities';
 import type { Geometry } from './types';
 import type { Lorentzian } from './lorentzian';
 
@@ -11,7 +12,9 @@ import type { Lorentzian } from './lorentzian';
  * metric is −dt² + dx² + dy². Geodesics are straight lines. A point's light cone
  * is a genuine double cone (a circle of null directions).
  */
-export class Minkowski3 implements Geometry<Vector4, Matrix4>, Lorentzian<Vector4>, Symmetric<Vector4, Matrix4> {
+export class Minkowski3
+  implements Geometry<Vector4, Matrix4>, Lorentzian<Vector4>, Symmetric<Vector4, Matrix4>, RevolutionMetric<Vector4, Matrix4>
+{
   readonly dim = 3;
   readonly kind = 'minkowski';
   readonly curvature = 0;
@@ -79,5 +82,41 @@ export class Minkowski3 implements Geometry<Vector4, Matrix4>, Lorentzian<Vector
 
   inverse(g: Matrix4): Matrix4 {
     return g.clone().invert();
+  }
+
+  // Revolution about the TIMELIKE axis (the t-axis): spatial circles of radius r,
+  // proper time h vertical. ds²_cyl = dr² + r²dθ² − dh²  (axisSign inferred −1).
+  cylindrical(): Cylindrical<Vector4> {
+    const O = new Vector4(0, 0, 0, 1);
+    const T = new Vector4(1, 0, 0, 0); // time
+    const N1 = new Vector4(0, 1, 0, 0);
+    const N2 = new Vector4(0, 0, 1, 0);
+    return {
+      point: (r, theta, h) => {
+        const F = this.exp(O, T, h);
+        const N = N1.clone().multiplyScalar(Math.cos(theta)).addScaledVector(N2, Math.sin(theta));
+        return this.exp(F, N, r);
+      },
+    };
+  }
+
+  axisRotation(angle: number): Matrix4 {
+    return givens4(1, 2, angle); // spatial rotation in (x, y)
+  }
+
+  toCylindrical(p: Vector4): { r: number; theta: number; h: number } {
+    return { r: Math.hypot(p.y, p.z), theta: Math.atan2(p.z, p.y), h: p.x };
+  }
+
+  circumRadius(r: number): number {
+    return r;
+  }
+
+  axialStretch(_r: number): number {
+    return 1;
+  }
+
+  radiusForCircum(b: number): number {
+    return b;
   }
 }

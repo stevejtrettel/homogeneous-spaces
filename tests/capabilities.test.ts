@@ -13,13 +13,15 @@ import { flowAlong, glideTo } from '../src/anim/motion';
 import { near, vnear } from './helpers';
 
 describe('capability detection', () => {
-  it('Revolvable: 3D constant-curvature and Riemannian products, not Lorentzian or 2D', () => {
+  it('Revolvable: 3D constant-curvature (Riemannian AND Lorentzian) and Riemannian products, not 2D', () => {
     expect(isRevolvable(new Hyperbolic3(-1))).toBe(true);
     expect(isRevolvable(new Spherical3(1))).toBe(true);
     expect(isRevolvable(new Euclidean3())).toBe(true);
     expect(isRevolvable(new H2xR(-1))).toBe(true);
-    expect(isRevolvable(new DeSitter3(1))).toBe(false);
-    expect(isRevolvable(new Minkowski3())).toBe(false);
+    // Lorentzian 3D revolve about a timelike axis (compact spatial rotation).
+    expect(isRevolvable(new DeSitter3(1))).toBe(true);
+    expect(isRevolvable(new Minkowski3())).toBe(true);
+    // 2D geometries have no revolution axis.
     expect(isRevolvable(new Hyperbolic2(-1))).toBe(false);
   });
 
@@ -38,9 +40,9 @@ describe('capability detection', () => {
 });
 
 describe('missing capabilities throw a clear, named error', () => {
-  it('cylindrical / axisRotation reject non-Revolvable geometries', () => {
-    expect(() => cylindrical(new DeSitter3(1))).toThrow(/desitter.*Revolvable/);
-    expect(() => axisRotation(new Minkowski3(), 0.3)).toThrow(/minkowski.*Revolvable/);
+  it('cylindrical / axisRotation reject non-Revolvable geometries (2D)', () => {
+    expect(() => cylindrical(new Hyperbolic2(-1))).toThrow(/hyperbolic.*Revolvable/);
+    expect(() => axisRotation(new Hyperbolic2(-1), 0.3)).toThrow(/hyperbolic.*Revolvable/);
   });
 
   it('flowAlong rejects non-symmetric geometries', () => {

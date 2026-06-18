@@ -2,6 +2,17 @@ import type { Geometry } from './types';
 import { GeoSurface } from '../primitives/GeoSurface';
 import { surfaceOfRevolution } from './surfaces';
 import { isRevolutionMetric } from './capabilities';
+import { isLorentzian } from './lorentzian';
+
+/**
+ * ε, the causal sign of the revolution axis: the geometry's own `axisSign()` if
+ * it declares one, else −1 for Lorentzian geometries (timelike axis) and +1
+ * otherwise. The meridian relation is h'² = ε(a²−r'²)/V², so ε flips the slope
+ * condition between r'²≤a² (Riemannian) and r'²≥a² (Lorentzian).
+ */
+function axisSignOf(geom: any): number {
+  return geom.axisSign?.() ?? (isLorentzian(geom) ? -1 : 1);
+}
 
 /**
  * The surfaces-of-revolution system.
@@ -105,12 +116,15 @@ export function rotationalProfile<P, I>(
   const rp = new Array(N + 1);
   for (let i = 0; i <= N; i++) rp[i] = radiusDeriv(geom, b, us[i]);
 
-  // h(u) = h0 + hSign·∫ √(a² − r'²)/V(r) du, by cumulative trapezoid.
+  // h(u) = h0 + hSign·∫ √(ε(a² − r'²))/V(r) du, by cumulative trapezoid.
+  // ε = +1 (spacelike axis, needs r'²≤a²) or −1 (timelike axis, needs r'²≥a²).
+  const eps = axisSignOf(geom);
   const integrand = (i: number): number => {
     const av = a(us[i]);
-    const d = av * av - rp[i] * rp[i];
+    const d = eps * (av * av - rp[i] * rp[i]);
     if (d < -1e-6) {
-      throw new Error(`rotationalProfile: slope condition r'(u)² ≤ a(u)² violated at u≈${us[i].toFixed(3)} in "${geom.kind}" — the surface does not embed as a graph over the axis here`);
+      const cond = eps > 0 ? "r'(u)² ≤ a(u)²" : "r'(u)² ≥ a(u)² (meridian must stay spacelike)";
+      throw new Error(`rotationalProfile: ${cond} violated at u≈${us[i].toFixed(3)} in "${geom.kind}" — the surface does not embed here`);
     }
     return Math.sqrt(Math.max(0, d)) / geom.axialStretch(rs[i]);
   };
@@ -144,10 +158,14 @@ export function rotationalProfile<P, I>(
 export function embeddableDomain<P, I>(
   surface: RotationalSurface,
   geom: Geometry<P, I>,
-  opts: { samples?: number } = {},
+  opts: { samples?: number; minAxialStretch?: number } = {},
 ): { uMin: number; uMax: number } | null {
   if (!isRevolutionMetric<P, I>(geom)) return null;
   const N = opts.samples ?? 512;
+  // Optionally drop points where the axial stretch V(r) is below a floor — i.e.
+  // near a horizon (V→0, e.g. the dS³ cosmological horizon), where the profile
+  // runs to infinite proper time and can't be drawn.
+  const Vfloor = opts.minAxialStretch ?? 0;
   const { a, b, uMin, uMax } = surface;
   const us = new Array(N + 1);
   const rs = new Array(N + 1);
@@ -155,11 +173,16 @@ export function embeddableDomain<P, I>(
     us[i] = uMin + ((uMax - uMin) * i) / N;
     rs[i] = geom.radiusForCircum(b(us[i]));
   }
+  const eps = axisSignOf(geom);
   const valid = new Array(N + 1);
   for (let i = 0; i <= N; i++) {
     const rp = radiusDeriv(geom, b, us[i]);
     const av = a(us[i]);
-    valid[i] = Number.isFinite(rs[i]) && Number.isFinite(rp) && av * av - rp * rp >= -1e-9;
+    valid[i] =
+      Number.isFinite(rs[i]) &&
+      Number.isFinite(rp) &&
+      eps * (av * av - rp * rp) >= -1e-9 &&
+      (Vfloor <= 0 || geom.axialStretch(rs[i]) >= Vfloor);
   }
   // Longest contiguous run of valid samples.
   let bestLo = -1, bestHi = -1, curLo = -1;
