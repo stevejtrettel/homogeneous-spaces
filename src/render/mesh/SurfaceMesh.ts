@@ -11,6 +11,19 @@ export interface SurfaceMeshOptions {
   vSegments?: number;
   color?: THREE.ColorRepresentation;
   opacity?: number;
+  /**
+   * A custom material to use instead of the default lit physical material — e.g.
+   * a shader material that reads the `param` attribute (the intrinsic (u, v)
+   * surface coordinates, emitted on every SurfaceMesh) to draw a grid. Its
+   * `color`/`opacity` are still driven by this mesh's params.
+   */
+  material?: THREE.Material;
+  /**
+   * Override what the `param` attribute carries: instead of the domain (u, v),
+   * emit `coord(point)` per vertex. Lets the shape stay a plain disk/sphere while
+   * the grid keys on a different coordinate (e.g. distance from a geodesic).
+   */
+  coord?: (p: any) => [number, number];
 }
 
 /**
@@ -30,14 +43,16 @@ export class SurfaceMesh<P = Point> extends THREE.Mesh implements Parametric, Re
   private view: View<P>;
   private mat: THREE.MeshPhysicalMaterial;
   private pose: any;
+  private coordFn?: (p: P) => [number, number];
 
   constructor(surface: GeoSurface<P>, target: ViewLike<P>, opts: SurfaceMeshOptions = {}) {
     super();
     this.surface = surface;
     this.view = asView(target);
     this.pose = this.view.model.geometry.identity();
+    this.coordFn = opts.coord;
 
-    this.mat = new THREE.MeshPhysicalMaterial({
+    this.mat = (opts.material as THREE.MeshPhysicalMaterial | undefined) ?? new THREE.MeshPhysicalMaterial({
       color: opts.color ?? 0x4aa3ff,
       roughness: 0.4,
       metalness: 0,
@@ -78,6 +93,24 @@ export class SurfaceMesh<P = Point> extends THREE.Mesh implements Parametric, Re
       positions.push(r.x, r.y, r.z);
     }
 
+    // The per-vertex grid coordinate (same row-major order as the grid) — the
+    // domain (u, v) by default, or `coordFn(point)` if given (so a plain-shaped
+    // surface can carry a different grid coordinate). Exposed as `param`.
+    const params: number[] = [];
+    const { uMin, uMax, vMin, vMax } = this.surface;
+    let k = 0;
+    for (let i = 0; i <= uSeg; i++) {
+      const u = uMin + ((uMax - uMin) * i) / uSeg;
+      for (let j = 0; j <= vSeg; j++, k++) {
+        if (this.coordFn) {
+          const c = this.coordFn(grid[k]);
+          params.push(c[0], c[1]);
+        } else {
+          params.push(u, vMin + ((vMax - vMin) * j) / vSeg);
+        }
+      }
+    }
+
     const indices: number[] = [];
     const stride = vSeg + 1;
     for (let i = 0; i < uSeg; i++) {
@@ -92,6 +125,7 @@ export class SurfaceMesh<P = Point> extends THREE.Mesh implements Parametric, Re
 
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute('param', new THREE.Float32BufferAttribute(params, 2));
     g.setIndex(indices);
     g.computeVertexNormals();
     this.geometry = g;

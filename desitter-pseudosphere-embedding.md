@@ -249,6 +249,29 @@ expanding equatorial band to escape into; the largest circle is the throat equat
 surface stops at it. The very factor that opens the band, $\cosh\tau$ vs. $1$, is the non-constant lapse
 $V=\cos$ vs. $V=1$ of §7. *De Sitter's expansion is what makes the horizon passable.*
 
+### 5.3 The global (closed‑slicing) chart, explicitly
+
+The chart that renders all of this — orbit radius out, global time up — is the **closed
+slicing** of $\mathrm{dS}_3$. Coordinates $(\tau,\psi,\theta)$ map to $\mathbb{R}^{1,3}$ by
+$$
+\big(x_0,x_1,x_2,x_3\big)=\big(\rho\sinh\tau,\ \rho\cosh\tau\cos\psi,\ \rho\cosh\tau\sin\psi\cos\theta,\ \rho\cosh\tau\sin\psi\sin\theta\big),
+$$
+with $\tau\in\mathbb{R}$ and $(\psi,\theta)$ the usual $S^2$ polar/azimuthal angles. It lies on
+the quadric ($\langle X,X\rangle=\rho^2$) and has induced metric
+$$ds^2=-\rho^2\,d\tau^2+\rho^2\cosh^2\!\tau\,\big(d\psi^2+\sin^2\!\psi\,d\theta^2\big),$$
+the bounce of round $2$‑spheres of radius $\rho\cosh\tau$ (§5.2). The **display chart** plots
+the orbit radius and global time,
+$$s=\sqrt{x_2^2+x_3^2}=\rho\cosh\tau\,\sin\psi\ \ (\text{horizontal}),\qquad
+\tau=\operatorname{asinh}(x_0/\rho)\ \ (\text{vertical}),$$
+i.e. it revolves the meridian half‑plane $(s,\tau)$. The horizon $s=\rho$ is the polar‑cap edge
+$\sin\psi=\operatorname{sech}\tau$, i.e. $\psi=\arccos(\tanh\tau)$ (the $90^\circ\!\to\!15^\circ$ caps
+of §5.2). Unlike static time, $\tau$ is regular and monotone across the horizon and $s$ is
+unbounded ($s>\rho$ past it), which is exactly why the surface of revolution continues through.
+
+*In code:* `DeSitter3.closedSlicing(τ,ψ,θ)` and its inverse `toClosedSlicing` (verified on‑quadric
+and against this metric in `tests/desitter.test.ts`); the display projection
+$(x_2,\ \mathrm{vScale}\cdot\tau,\ x_3)$ is `DeSitterGlobalCylinder`.
+
 ---
 
 ## 6. Why the same condition is *real* in $S^3$ (signature)

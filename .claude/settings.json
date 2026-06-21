@@ -3,7 +3,10 @@
     "allow": [
       "Read(//Users/strettel/Code/klein-movie/src/Transformations/scenes/eucTranslate/**)",
       "Bash(find /Users/strettel/Code/klein-movie -type f -name \"*.js\" | xargs grep -l \"revolution\\\\|revolve\" | head -5)",
-      "Read(//Users/strettel/Code/klein-movie/**)"
+      "Read(//Users/strettel/Code/klein-movie/**)",
+      "Bash(grep -iE \"background|--bg|--color|color:|#[0-9a-fA-F]{3,6}\" src/styles/global.css)",
+      "Bash(kill %1)",
+      "Bash(pkill -f \"run-demo.mjs dev\")"
     ]
   }
 }

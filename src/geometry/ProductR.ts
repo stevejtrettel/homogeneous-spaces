@@ -4,6 +4,7 @@ import type { Lorentzian, LorentzFrame } from './lorentzian';
 import { Hyperbolic2 } from './Hyperbolic2';
 import { Spherical2 } from './Spherical2';
 import { Euclidean2 } from './Euclidean2';
+import { SpaceForm2 } from './SpaceForm2';
 import { Minkowski2 } from './Minkowski2';
 import { DeSitter2 } from './DeSitter2';
 import { AntiDeSitter2 } from './AntiDeSitter2';
@@ -160,7 +161,10 @@ export class ProductR<B, I>
  * Minkowski). The fibre coordinate is time; a point's light cone has the fibre
  * direction timelike and the base tangent plane spacelike.
  */
-export class LorentzProductR<B, I> extends ProductBase<B, I> implements Lorentzian<ProductPoint<B>> {
+export class LorentzProductR<B, I>
+  extends ProductBase<B, I>
+  implements Lorentzian<ProductPoint<B>>, RevolutionMetric<ProductPoint<B>, ProductIsometry<I>>
+{
   protected readonly fibreSign = -1;
 
   constructor(base: Geometry<B, I>) {
@@ -177,6 +181,38 @@ export class LorentzProductR<B, I> extends ProductBase<B, I> implements Lorentzi
   /** Light-cone frame: the fibre direction is timelike, the base tangent plane spacelike. */
   nullFrame(p: ProductPoint<B>): LorentzFrame<ProductPoint<B>> {
     return nullFrameFromMetric(this, p);
+  }
+
+  private get polarBase(): PolarBase<B, I> {
+    return this.base as unknown as PolarBase<B, I>;
+  }
+
+  // Revolvable / RevolutionMetric: revolve about the TIMELIKE fibre — base polar
+  // coordinates × time. The base supplies W(r); the fibre is flat (V ≡ 1) and timelike
+  // (axisSign −1), so the embedder gets the ultrastatic existence condition r'² ≥ a².
+  cylindrical(): Cylindrical<ProductPoint<B>> {
+    const base = this.polarBase;
+    return { point: (r, theta, h) => ({ base: base.polar(r, theta), h }) };
+  }
+
+  axisRotation(angle: number): ProductIsometry<I> {
+    return { base: this.polarBase.rotateAboutOrigin(angle), dz: 0 };
+  }
+
+  circumRadius(r: number): number {
+    return this.polarBase.circumRadius(r);
+  }
+
+  axialStretch(_r: number): number {
+    return 1;
+  }
+
+  radiusForCircum(b: number): number {
+    return this.polarBase.radiusForCircum(b);
+  }
+
+  axisSign(): number {
+    return -1; // the revolution axis (the fibre) is timelike
   }
 }
 
@@ -205,6 +241,21 @@ export class E2xR extends ProductR<Vector3, Matrix3> {
   }
 }
 
+/**
+ * SpaceForm²(k) × R — the continuous-curvature product, with k a real parameter
+ * throughout (k<0 → H²×R, k=0 → E³, k>0 → S²×R, all the same code). Because the
+ * base SpaceForm2 is `PolarBase`, the product is a `RevolutionMetric` for free:
+ * surfaces of revolution about the vertical fibre work at every k. The revolution
+ * axis is ALWAYS the (vertical) fibre, so the ordinary stacked chart projects it
+ * to the disk centre with no inflation — no pole tricks needed (unlike SpaceForm3).
+ */
+export class SpaceForm2xR extends ProductR<Vector3, Matrix3> {
+  declare readonly base: SpaceForm2;
+  constructor(k = 0) {
+    super(new SpaceForm2(k));
+  }
+}
+
 // Lorentzian products M² × R_time (static spacetimes).
 /** H²(k) × ℝ_time — the static hyperbolic spacetime. */
 export class H2xTime extends LorentzProductR<Vector3, Matrix3> {
@@ -227,6 +278,21 @@ export class E2xTime extends LorentzProductR<Vector3, Matrix3> {
   declare readonly base: Euclidean2;
   constructor() {
     super(new Euclidean2());
+  }
+}
+
+/**
+ * SpaceForm²(k) × ℝ_time — the continuous-curvature static spacetime, with k a real
+ * parameter throughout (k>0 → S²×ℝ_t, the Einstein static universe; k=0 → E²×ℝ_t =
+ * Mink³; k<0 → H²×ℝ_t). Ultrastatic (lapse V≡1, no Killing horizon), so a spacelike
+ * surface of revolution about the timelike fibre that reaches a base edge TERMINATES
+ * there (a real boundary) — unlike dS₃, whose cosmological horizon is a coordinate edge.
+ * Coincides with LorentzSpaceForm3(0) = Mink³ at k=0 but is otherwise reducible.
+ */
+export class SpaceForm2xTime extends LorentzProductR<Vector3, Matrix3> {
+  declare readonly base: SpaceForm2;
+  constructor(k = 0) {
+    super(new SpaceForm2(k));
   }
 }
 

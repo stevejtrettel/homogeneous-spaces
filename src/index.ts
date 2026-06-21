@@ -12,13 +12,18 @@ export type { Geometry, Point, Tangent, Isometry } from './geometry/types';
 export { Hyperbolic2 } from './geometry/Hyperbolic2';
 export { Spherical2 } from './geometry/Spherical2';
 export { Euclidean2 } from './geometry/Euclidean2';
+export { SpaceForm2 } from './geometry/SpaceForm2'; // constant curvature k, continuous in k
+export { LorentzSpaceForm2 } from './geometry/LorentzSpaceForm2'; // Lorentzian: dS₂ ↔ Mink ↔ AdS₂, continuous in k
+export * as curvatureTrig from './math/curvatureTrig';
 // Geometry — 3D
 export { Hyperbolic3 } from './geometry/Hyperbolic3';
 export { Spherical3 } from './geometry/Spherical3';
 export { Euclidean3 } from './geometry/Euclidean3';
+export { SpaceForm3 } from './geometry/SpaceForm3'; // constant curvature k, continuous in k
+export { LorentzSpaceForm3 } from './geometry/LorentzSpaceForm3'; // Lorentzian: dS₃ ↔ Mink³ ↔ AdS₃, continuous in k
 // Geometry — products M × R
-export { ProductR, H2xR, S2xR, E2xR } from './geometry/ProductR';
-export { LorentzProductR, H2xTime, S2xTime, E2xTime } from './geometry/ProductR';
+export { ProductR, H2xR, S2xR, E2xR, SpaceForm2xR } from './geometry/ProductR';
+export { LorentzProductR, H2xTime, S2xTime, E2xTime, SpaceForm2xTime } from './geometry/ProductR';
 export { LorentzBaseProductR, M2xR, dS2xR, AdS2xR } from './geometry/ProductR';
 export type { ProductPoint, ProductIsometry } from './geometry/ProductR';
 // Geometry — Lorentzian (2D)
@@ -46,6 +51,8 @@ export type { MetricFn } from './math/numeric/geodesic';
 // Models — 2D
 export type { Model, Domain } from './models/types';
 export { PoincareDisk } from './models/hyperbolic/PoincareDisk';
+export { SpaceFormDisk } from './models/SpaceFormDisk'; // unified conformal disk, any k
+export { LorentzSpaceFormDisk } from './models/LorentzSpaceFormDisk'; // Lorentzian conformal disk (Penrose-style), any k
 export { KleinDisk } from './models/hyperbolic/KleinDisk';
 export { UpperHalfPlane } from './models/hyperbolic/UpperHalfPlane';
 export { SphereModel } from './models/spherical/SphereModel';
@@ -57,6 +64,7 @@ export { PoincareBall } from './models/hyperbolic/PoincareBall';
 export { KleinBall } from './models/hyperbolic/KleinBall';
 export { UpperHalfSpace } from './models/hyperbolic/UpperHalfSpace';
 export { Stereographic3 } from './models/spherical/Stereographic3';
+export { SpaceFormBall3 } from './models/SpaceFormBall3'; // unified conformal ball, any k
 export { EuclideanSpace } from './models/euclidean/EuclideanSpace';
 // Models — products M × R
 export { StackedModel } from './models/product/StackedModel';

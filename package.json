@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/run-demo.mjs dev",
+    "talk": "node scripts/run-demo.mjs dev",
     "build": "node scripts/run-demo.mjs build",
     "preview": "node scripts/run-demo.mjs preview",
     "typecheck": "tsc --noEmit",
@@ -13,10 +14,11 @@
   },
   "dependencies": {
     "lil-gui": "^0.20.0",
-    "three": "^0.181.2"
+    "three": "^0.184.0",
+    "three-custom-shader-material": "^6.4.0"
   },
   "devDependencies": {
-    "@types/three": "^0.181.0",
+    "@types/three": "^0.184.1",
     "typescript": "~5.9.3",
     "vite": "^7.2.4",
     "vitest": "^4.1.9"

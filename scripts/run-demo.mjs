@@ -11,24 +11,31 @@ if (!demo) {
   process.exit(1);
 }
 
-const demoEntry = path.join(root, 'demos', demo, 'main.ts');
-if (!existsSync(demoEntry)) {
-  console.error(`Demo not found: demos/${demo}/main.ts`);
+// Demos live in two sibling folders: talk/ (talk-specific) and demos/ (the
+// library showcase). Resolve the name against talk/ first, then demos/, so a
+// single `npm run dev <name>` (and `npm run talk <name>`) finds either.
+const dirs = ['talk', 'demos'];
+const dir = dirs.find((d) => existsSync(path.join(root, d, demo, 'main.ts')));
+if (!dir) {
+  console.error(`Demo not found: ${dirs.map((d) => `${d}/${demo}/main.ts`).join(' or ')}`);
   process.exit(1);
+}
+if (dirs.every((d) => existsSync(path.join(root, d, demo, 'main.ts')))) {
+  console.warn(`Note: "${demo}" exists in both talk/ and demos/; using talk/${demo}.`);
 }
 
 // Rewrite the script-tag line in index.html on disk, then run vite.
 // Vite reads the file fresh, so this behaves identically to editing it by hand.
 const indexPath = path.join(root, 'index.html');
 const html = readFileSync(indexPath, 'utf8');
-const scriptTagRe = /<script\s+type="module"\s+src="\/demos\/[^"]+"><\/script>/;
+const scriptTagRe = /<script\s+type="module"\s+src="\/(?:talk|demos)\/[^"]+"><\/script>/;
 if (!scriptTagRe.test(html)) {
-  console.error('Could not find <script type="module" src="/demos/..."> in index.html');
+  console.error('Could not find <script type="module" src="/(talk|demos)/..."> in index.html');
   process.exit(1);
 }
 writeFileSync(
   indexPath,
-  html.replace(scriptTagRe, `<script type="module" src="/demos/${demo}/main.ts"></script>`)
+  html.replace(scriptTagRe, `<script type="module" src="/${dir}/${demo}/main.ts"></script>`)
 );
 
 const viteArgs =

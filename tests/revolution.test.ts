@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { Hyperbolic3 } from '../src/geometry/Hyperbolic3';
 import { Spherical3 } from '../src/geometry/Spherical3';
 import { Euclidean3 } from '../src/geometry/Euclidean3';
-import { H2xR, S2xR, E2xR } from '../src/geometry/ProductR';
+import { H2xR, S2xR, E2xR, SpaceForm2xR, SpaceForm2xTime, S2xTime, H2xTime } from '../src/geometry/ProductR';
+import { snk } from '../src/math/curvatureTrig';
+import { isLorentzian } from '../src/geometry/lorentzian';
 import { Minkowski3 } from '../src/geometry/Minkowski3';
 import { DeSitter3 } from '../src/geometry/DeSitter3';
 import { AntiDeSitter3 } from '../src/geometry/AntiDeSitter3';
@@ -182,5 +184,61 @@ describe('revolution system unit checks', () => {
   it('throws on a geometry with no rotation axis', () => {
     const fakeMinkowski = { kind: 'minkowski' } as any;
     expect(() => rotationalProfile(arclengthSurface(() => 0.5, 0, 1), fakeMinkowski)).toThrow(/RevolutionMetric/);
+  });
+});
+
+describe('SpaceForm2xR — the continuous-curvature product is a RevolutionMetric', () => {
+  it('W(r)=sn_k(r) (vertical fibre), V(r)≡1, and matches H²×R / S²×R at k=∓1', () => {
+    for (const k of [1.3, 0.4, 0, -0.4, -1.3]) {
+      const g = new SpaceForm2xR(k);
+      for (const r of [0.2, 0.6, 1.0]) {
+        near(g.circumRadius(r), snk(k, r), 1e-12); // base curvature sets W
+        near(g.axialStretch(r), 1, 1e-12); // flat fibre is the axis
+      }
+    }
+    for (const r of [0.3, 0.7]) {
+      near(new SpaceForm2xR(-1).circumRadius(r), new H2xR(-1).circumRadius(r), 1e-12);
+      near(new SpaceForm2xR(1).circumRadius(r), new S2xR(1).circumRadius(r), 1e-12);
+    }
+  });
+
+  it('the pseudosphere embeds with the correct induced metric across curvatures', () => {
+    for (const k of [0.6, 0, -0.6]) {
+      const g = new SpaceForm2xR(k);
+      const requested = pseudosphere(0.1, 6);
+      const dom = embeddableDomain(requested, g, { samples: 2000 })!;
+      const surface = { ...requested, uMin: dom.uMin, uMax: dom.uMax };
+      const u1 = dom.uMin * 1.3;
+      const u2 = Math.min(dom.uMax * 0.8, dom.uMin * 2.2);
+      matches(g, surface, [u1, u2], 1e-2); // sample safely inside the embeddable band
+    }
+  });
+});
+
+describe('SpaceForm2xTime — the continuous-curvature static spacetime (timelike fibre)', () => {
+  it('is Lorentzian with W=sn_k, V≡1, axisSign −1, and matches S²×ℝ_t / H²×ℝ_t at k=±1', () => {
+    for (const k of [1.3, 0.4, 0, -0.4]) {
+      const g = new SpaceForm2xTime(k);
+      expect(isLorentzian(g)).toBe(true);
+      expect(g.axisSign()).toBe(-1); // the fibre (axis) is timelike
+      for (const r of [0.2, 0.6]) {
+        near(g.circumRadius(r), snk(k, r), 1e-12);
+        near(g.axialStretch(r), 1, 1e-12); // ultrastatic lapse
+      }
+    }
+    for (const r of [0.3, 0.7]) {
+      near(new SpaceForm2xTime(1).circumRadius(r), new S2xTime(1).circumRadius(r), 1e-12);
+      near(new SpaceForm2xTime(-1).circumRadius(r), new H2xTime(-1).circumRadius(r), 1e-12);
+    }
+  });
+
+  it('the pseudosphere embeds spacelike with induced metric a²,b² (S²×ℝ_t strip, k>0)', () => {
+    for (const k of [1, 0.5]) {
+      const g = new SpaceForm2xTime(k);
+      const requested = pseudosphere(0.5, 6);
+      const dom = embeddableDomain(requested, g, { samples: 2000 })!; // the real strip [√k, √(1+k)]
+      const surface = { ...requested, uMin: dom.uMin, uMax: dom.uMax };
+      matches(g, surface, [Math.sqrt(dom.uMin * dom.uMax)], 1e-2);
+    }
   });
 });

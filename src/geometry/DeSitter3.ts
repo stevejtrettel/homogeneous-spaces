@@ -123,6 +123,30 @@ export class DeSitter3
     return { r, theta, h: rho * Math.atanh(ratio) };
   }
 
+  /**
+   * Global ("closed") slicing coordinates (τ, ψ, θ) → ambient ℝ^{1,3}. The τ=const
+   * slices are round 2-spheres of radius ρ cosh τ (the de Sitter "bounce of spheres"),
+   * so the induced metric is ds² = −ρ²dτ² + ρ²cosh²τ (dψ² + sin²ψ dθ²). This is the
+   * horizon-regular chart the global-cylinder display (`DeSitterGlobalCylinder`)
+   * renders as (orbit radius s = ρ cosh τ sin ψ, global time τ); the cosmological
+   * horizon s=ρ is the polar cap ψ = arccos(tanh τ). See
+   * desitter-pseudosphere-embedding.md §5.3.
+   */
+  closedSlicing(tau: number, psi: number, theta: number): Vector4 {
+    const c = this.rho * Math.cosh(tau);
+    return new Vector4(this.rho * Math.sinh(tau), c * Math.cos(psi), c * Math.sin(psi) * Math.cos(theta), c * Math.sin(psi) * Math.sin(theta));
+  }
+
+  /** Inverse of `closedSlicing` (ψ ∈ [0,π] is the polar angle from the +x₁ pole = the axis). */
+  toClosedSlicing(p: Vector4): { tau: number; psi: number; theta: number } {
+    const rs = Math.hypot(p.y, p.z, p.w); // = ρ cosh τ = √(x₁²+x₂²+x₃²)
+    return {
+      tau: Math.asinh(p.x / this.rho),
+      psi: Math.acos(Math.max(-1, Math.min(1, p.y / rs))),
+      theta: Math.atan2(p.w, p.z),
+    };
+  }
+
   circumRadius(r: number): number {
     return this.rho * Math.sin(r / this.rho);
   }
