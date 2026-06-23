@@ -12,6 +12,12 @@ export const sineInOut: Easing = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
 export const easeIn: Easing = (t) => t * t;
 export const easeOut: Easing = (t) => 1 - (1 - t) * (1 - t);
 
+/** Clamp to [0, 1]. */
+export const clamp01 = (t: number): number => Math.max(0, Math.min(1, t));
+
+/** Triangle wave on a doubled phase p ∈ [0, 2]: rises 0→1 on [0,1], falls 1→0 on [1,2]. */
+export const triangleWave = (p: number): number => (p < 1 ? p : 2 - p);
+
 /** Repeat: map elapsed time to a 0→1 ramp every `period` seconds. */
 export function loop(period: number, ease: Easing = linear): (time: number) => number {
   return (time) => ease(((time % period) + period) % period / period);
