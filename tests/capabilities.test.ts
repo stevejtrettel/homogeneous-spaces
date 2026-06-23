@@ -8,7 +8,7 @@ import { DeSitter3 } from '../src/geometry/DeSitter3';
 import { Minkowski3 } from '../src/geometry/Minkowski3';
 import { H2xR } from '../src/geometry/ProductR';
 import { isSymmetric, isRevolvable, isPolarBase } from '../src/geometry/capabilities';
-import { cylindrical, axisRotation } from '../src/geometry/surfaces';
+import { cylindrical, axisRotation } from '../src/geometry/capabilities';
 import { flowAlong, glideTo } from '../src/anim/motion';
 import { near, vnear } from './helpers';
 

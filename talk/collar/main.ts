@@ -47,7 +47,7 @@ import { SphereModel } from '../../src/models/spherical/SphereModel';
 import { tangentFrame } from '../../src/geometry/frames';
 import { collar } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
-import { cylindrical } from '../../src/geometry/surfaces';
+import { cylindrical } from '../../src/geometry/capabilities';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 

@@ -14,7 +14,8 @@ import { StackedModel } from '../../src/models/product/StackedModel';
 import { MeshBackend } from '../../src/render/mesh/MeshBackend';
 import { Geodesic } from '../../src/primitives/Geodesic';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
-import { cylindrical, surfaceOfRevolution } from '../../src/geometry/surfaces';
+import { cylindrical } from '../../src/geometry/capabilities';
+import { surfaceOfRevolution } from '../../src/constructions';
 
 // Surface of revolution in every geometry that admits one. A profile curve
 // s ↦ (r, h) in cylindrical coordinates (r = distance from the axis, h = distance

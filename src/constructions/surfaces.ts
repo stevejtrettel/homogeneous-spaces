@@ -1,25 +1,24 @@
 import { Vector3 } from 'three';
 import type { Matrix3 } from 'three';
-import type { Geometry } from './types';
+import type { Geometry } from '../geometry/types';
 import { GeoSurface } from '../primitives/GeoSurface';
-import { ProductR, type ProductPoint } from './ProductR';
-import { planeFrame, tangentFrame } from './frames';
-import { isRevolvable, type Cylindrical } from './capabilities';
-
-export type { Cylindrical } from './capabilities';
+import { ProductR, type ProductPoint } from '../geometry/ProductR';
+import { planeFrame, tangentFrame } from '../geometry/frames';
+import { cylindrical } from '../geometry/capabilities';
+import { rotationalProfile, type RotationalSurface, type EmbedOptions } from '../geometry/revolution';
 
 /**
- * Construction of surfaces in the homogeneous geometries.
+ * Surface constructions — `GeoSurface` drawables built from a geometry's intrinsic
+ * structure. (Their pure-math inputs live in `geometry/`: the `RotationalSurface`
+ * specs, profiles, and capability accessors; these recipes turn those into
+ * sampleable surfaces.)
  *
- * The headline cases:
- *   - `plane(geom, p, normal)` — a totally-geodesic plane in a 3D constant-
- *     curvature geometry (H³/S³/E³), given a point and a normal direction. It is
- *     exp_p of the tangent 2-plane perpendicular to the normal (geodesics with
- *     velocity in that plane stay in the surface, which is what "totally
- *     geodesic" means).
+ *   - `plane` — a totally-geodesic plane in a 3D constant-curvature geometry.
  *   - `verticalSlice` / `horizontalSlice` — the only totally-geodesic surfaces a
- *     product M × R actually has: a base geodesic × R (a wall) and a base copy at
- *     fixed height (a floor). Tilted "planes" are NOT totally geodesic there.
+ *     product M × R has: a base geodesic × R (a wall) and a base copy at fixed
+ *     height (a floor).
+ *   - `surfaceOfRevolution` / `embedRotational` — revolve a profile (or embed an
+ *     intrinsic `RotationalSurface`) about the geometry's canonical axis.
  */
 
 /** Sweep exp_p over the 2-plane spanned by orthonormal tangents e1, e2. */
@@ -70,40 +69,6 @@ export function horizontalSlice(
   return new GeoSurface(f, -extent, extent, -extent, extent);
 }
 
-// ----------------------------------------------------------------------------
-// Surfaces of revolution
-// ----------------------------------------------------------------------------
-
-/**
- * Cylindrical coordinates (r, θ, h) about a geometry's canonical axis:
- *   - h is signed distance ALONG the axis from the origin,
- *   - r is distance FROM the axis (perpendicular),
- *   - θ rotates about the axis.
- *
- * This dispatches to the geometry's own `Revolvable` implementation (each
- * geometry knows where its axis is), and throws for geometries that have no
- * rotational symmetry (e.g. Sol, or any Lorentzian space here) — no guessing.
- */
-export function cylindrical<P>(geom: Geometry<P, any>): Cylindrical<P> {
-  if (!isRevolvable<P, any>(geom)) {
-    throw new Error(`cylindrical: "${geom.kind}" has no rotation axis (not Revolvable); surfaces of revolution are undefined here`);
-  }
-  return geom.cylindrical();
-}
-
-/**
- * The isometry that rotates by `angle` about the geometry's canonical axis —
- * i.e. it sends cyl.point(r, θ, h) ↦ cyl.point(r, θ + angle, h). This is the
- * "spin" used to revolve a profile or animate rotation. Throws for geometries
- * without a rotation axis.
- */
-export function axisRotation<P, I = any>(geom: Geometry<P, I>, angle: number): I {
-  if (!isRevolvable<P, I>(geom)) {
-    throw new Error(`axisRotation: "${geom.kind}" has no rotation axis (not Revolvable)`);
-  }
-  return geom.axisRotation(angle);
-}
-
 export interface RevolutionOptions {
   sMin?: number;
   sMax?: number;
@@ -112,7 +77,7 @@ export interface RevolutionOptions {
 
 /**
  * Surface of revolution: revolve a profile curve s ↦ (r, h) — given in the
- * (distance-from-axis, distance-along-axis) coordinates above — around the
+ * (distance-from-axis, distance-along-axis) cylindrical coordinates — around the
  * canonical axis of `geom`.
  */
 export function surfaceOfRevolution<P>(
@@ -131,3 +96,16 @@ export function surfaceOfRevolution<P>(
   return new GeoSurface<P>(f, sMin, sMax, 0, thetaMax);
 }
 
+/** Embed an intrinsic `RotationalSurface` into `geom` as a drawable `GeoSurface`. */
+export function embedRotational<P, I>(
+  surface: RotationalSurface,
+  geom: Geometry<P, I>,
+  opts: EmbedOptions = {},
+): GeoSurface<P> {
+  const profile = rotationalProfile(surface, geom, opts);
+  return surfaceOfRevolution(
+    geom,
+    (u: number) => ({ r: profile.r(u), h: profile.h(u) }),
+    { sMin: surface.uMin, sMax: surface.uMax, thetaMax: surface.thetaMax },
+  );
+}

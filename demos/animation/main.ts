@@ -7,7 +7,8 @@ import { GeoPoint } from '../../src/primitives/GeoPoint';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 import { Geodesic } from '../../src/primitives/Geodesic';
-import { cylindrical, surfaceOfRevolution } from '../../src/geometry/surfaces';
+import { cylindrical } from '../../src/geometry/capabilities';
+import { surfaceOfRevolution } from '../../src/constructions';
 import { animateProp, spin } from '../../src/anim/motion';
 import { pingpong, sineInOut } from '../../src/anim/easing';
 

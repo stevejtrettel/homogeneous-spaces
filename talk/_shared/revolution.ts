@@ -10,7 +10,8 @@
 
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
-import { cylindrical, axisRotation, surfaceOfRevolution } from '../../src/geometry/surfaces';
+import { cylindrical, axisRotation } from '../../src/geometry/capabilities';
+import { surfaceOfRevolution } from '../../src/constructions';
 import type { SurfaceMesh } from '../../src/render/mesh/SurfaceMesh';
 import type { CurveTube } from '../../src/render/mesh/CurveTube';
 import type { RevolutionColors } from './theme';

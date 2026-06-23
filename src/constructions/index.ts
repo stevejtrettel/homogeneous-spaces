@@ -30,3 +30,12 @@ export {
   fermiSurface,
   squareSurface,
 } from './coordinateSurfaces';
+
+export {
+  type RevolutionOptions,
+  plane,
+  verticalSlice,
+  horizontalSlice,
+  surfaceOfRevolution,
+  embedRotational,
+} from './surfaces';

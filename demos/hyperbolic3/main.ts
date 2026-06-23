@@ -8,7 +8,7 @@ import { View } from '../../src/render/View';
 import { MeshBackend } from '../../src/render/mesh/MeshBackend';
 import { GeoPoint } from '../../src/primitives/GeoPoint';
 import { Geodesic } from '../../src/primitives/Geodesic';
-import { plane } from '../../src/geometry/surfaces';
+import { plane } from '../../src/constructions';
 
 // H³ with three models. A geodesic tetrahedron authored once in canonical
 // coordinates, switchable between the Poincaré ball, Klein ball and upper

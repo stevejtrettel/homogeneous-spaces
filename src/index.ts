@@ -37,10 +37,11 @@ export { AntiDeSitter3 } from './geometry/AntiDeSitter3';
 export { isLorentzian } from './geometry/lorentzian';
 export type { Lorentzian, LorentzFrame } from './geometry/lorentzian';
 // Geometry capabilities (duck-typed, queried with the guards)
-export { isSymmetric, isRevolvable, isPolarBase, isRevolutionMetric } from './geometry/capabilities';
-export type { Symmetric, Revolvable, RevolutionMetric, PolarBase } from './geometry/capabilities';
-// Surfaces of revolution: intrinsic surfaces + embedder + catalog
-export { arclengthSurface, rotationalProfile, embedRotational, embeddableDomain, embedsAt } from './geometry/revolution';
+export { isSymmetric, isRevolvable, isPolarBase, isRevolutionMetric, cylindrical, axisRotation } from './geometry/capabilities';
+export type { Symmetric, Revolvable, RevolutionMetric, PolarBase, Cylindrical } from './geometry/capabilities';
+// Surfaces of revolution: intrinsic surfaces + embeddability + catalog (the embedder
+// `embedRotational` and `surfaceOfRevolution` are drawables — see Constructions below)
+export { arclengthSurface, rotationalProfile, embeddableDomain, embedsAt, dsMeridian } from './geometry/revolution';
 export type { RotationalSurface, RevolutionProfile, EmbedOptions } from './geometry/revolution';
 export { roundSphere, flatCylinder, cone, pseudosphere, collar, catenoid } from './geometry/revolutionSurfaces';
 // Numerical geodesic engine (for geometries with no closed-form exp/log, e.g. BCV)
@@ -95,8 +96,6 @@ export { GeoPoint } from './primitives/GeoPoint';
 export { Geodesic } from './primitives/Geodesic';
 export { GeoCurve } from './primitives/GeoCurve';
 export { GeoSurface } from './primitives/GeoSurface';
-export { plane, verticalSlice, horizontalSlice, cylindrical, surfaceOfRevolution, axisRotation } from './geometry/surfaces';
-export type { Cylindrical, RevolutionOptions } from './geometry/surfaces';
 
 // Constructions — recipes that build model-agnostic drawables from a Geometry
 export {
@@ -104,8 +103,9 @@ export {
   geodesicSegment, geodesicCircle, geodesicCircles, evenRadii, GeodesicRay, geodesicSpray,
   fermiSetup, fermiPoint, fermiCoordFn, equidistantCurve, equidistantFamily, signedLevels,
   polarSurface, fermiSurface, squareSurface,
+  plane, verticalSlice, horizontalSlice, surfaceOfRevolution, embedRotational,
 } from './constructions';
-export type { FermiSetup } from './constructions';
+export type { FermiSetup, RevolutionOptions } from './constructions';
 
 // Animation
 export { animatePose, animateProp, flowAlong, glideTo, spin } from './anim/motion';

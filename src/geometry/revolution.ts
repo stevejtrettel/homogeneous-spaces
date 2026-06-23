@@ -1,6 +1,4 @@
 import type { Geometry } from './types';
-import { GeoSurface } from '../primitives/GeoSurface';
-import { surfaceOfRevolution } from './surfaces';
 import { isRevolutionMetric } from './capabilities';
 import { isLorentzian } from './lorentzian';
 
@@ -221,20 +219,6 @@ export function embeddableDomain<P, I>(
   const lo = bestLo > 0 ? refineBoundary(us[bestLo], us[bestLo - 1], test) : us[bestLo];
   const hi = bestHi < N ? refineBoundary(us[bestHi], us[bestHi + 1], test) : us[bestHi];
   return { uMin: lo, uMax: hi };
-}
-
-/** Embed an intrinsic `RotationalSurface` into `geom` as a drawable `GeoSurface`. */
-export function embedRotational<P, I>(
-  surface: RotationalSurface,
-  geom: Geometry<P, I>,
-  opts: EmbedOptions = {},
-): GeoSurface<P> {
-  const profile = rotationalProfile(surface, geom, opts);
-  return surfaceOfRevolution(
-    geom,
-    (u: number) => ({ r: profile.r(u), h: profile.h(u) }),
-    { sMin: surface.uMin, sMax: surface.uMax, thetaMax: surface.thetaMax },
-  );
 }
 
 /**

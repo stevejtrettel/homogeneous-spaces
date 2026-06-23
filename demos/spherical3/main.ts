@@ -5,7 +5,7 @@ import { Stereographic3 } from '../../src/models/spherical/Stereographic3';
 import { MeshBackend } from '../../src/render/mesh/MeshBackend';
 import { GeoPoint } from '../../src/primitives/GeoPoint';
 import { Geodesic } from '../../src/primitives/Geodesic';
-import { plane } from '../../src/geometry/surfaces';
+import { plane } from '../../src/constructions';
 
 // S³ rendered into R³ by stereographic projection: a geodesic tetrahedron whose
 // edges (great circles of the 3-sphere) project to circular arcs.

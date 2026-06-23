@@ -8,8 +8,9 @@ import { isLorentzian } from '../src/geometry/lorentzian';
 import { Minkowski3 } from '../src/geometry/Minkowski3';
 import { DeSitter3 } from '../src/geometry/DeSitter3';
 import { AntiDeSitter3 } from '../src/geometry/AntiDeSitter3';
-import { cylindrical } from '../src/geometry/surfaces';
-import { rotationalProfile, embedRotational, embeddableDomain, embedsAt, dsMeridian, arclengthSurface, type RotationalSurface } from '../src/geometry/revolution';
+import { cylindrical } from '../src/geometry/capabilities';
+import { rotationalProfile, embeddableDomain, embedsAt, dsMeridian, arclengthSurface, type RotationalSurface } from '../src/geometry/revolution';
+import { embedRotational } from '../src/constructions';
 import { roundSphere, flatCylinder, pseudosphere, collar } from '../src/geometry/revolutionSurfaces';
 import { near } from './helpers';
 

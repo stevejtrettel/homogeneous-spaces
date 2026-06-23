@@ -12,7 +12,7 @@ import { Euclidean3 } from '../../src/geometry/Euclidean3';
 import { EuclideanSpace } from '../../src/models/euclidean/EuclideanSpace';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
-import { cylindrical, axisRotation } from '../../src/geometry/surfaces';
+import { cylindrical, axisRotation } from '../../src/geometry/capabilities';
 import { createTalkApp, FAMILIES, PALETTE, mixHex, TWO_PI } from '../_shared/theme';
 import { Panel } from '../../src/render/Panel';
 import { makeGridMaterial } from '../../src/render/materials/gridMaterial';

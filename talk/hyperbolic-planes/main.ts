@@ -19,7 +19,7 @@ import { Hyperbolic3 } from '../../src/geometry/Hyperbolic3';
 import { PoincareBall } from '../../src/models/hyperbolic/PoincareBall';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
-import { cylindrical, axisRotation } from '../../src/geometry/surfaces';
+import { cylindrical, axisRotation } from '../../src/geometry/capabilities';
 import { createTalkApp, FAMILIES, PALETTE, mixHex } from '../_shared/theme';
 import { Panel } from '../../src/render/Panel';
 import { makeGridMaterial } from '../../src/render/materials/gridMaterial';

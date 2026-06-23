@@ -11,7 +11,7 @@ export interface SurfaceSamples<P> {
  * A parametric surface in canonical coordinates: a function (u, v) → point over
  * a rectangular domain. Model-agnostic — a render backend projects the sampled
  * grid and triangulates it. Totally-geodesic planes and product slices are just
- * particular `f`s (see geometry/surfaces.ts); the eventual surface of revolution
+ * particular `f`s (see constructions/surfaces.ts); the eventual surface of revolution
  * will be another.
  */
 export class GeoSurface<P = Point> {

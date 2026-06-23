@@ -8,7 +8,7 @@ import { View } from '../../src/render/View';
 import { MeshBackend } from '../../src/render/mesh/MeshBackend';
 import { GeoPoint } from '../../src/primitives/GeoPoint';
 import { Geodesic } from '../../src/primitives/Geodesic';
-import { verticalSlice, horizontalSlice } from '../../src/geometry/surfaces';
+import { verticalSlice, horizontalSlice } from '../../src/constructions';
 
 // S² × R: stack a flat spherical map in the R (vertical) direction.
 const app = new App({ cameraDistance: 4 });

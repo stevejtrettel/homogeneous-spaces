@@ -5,7 +5,7 @@ import { EuclideanSpace } from '../../src/models/euclidean/EuclideanSpace';
 import { MeshBackend } from '../../src/render/mesh/MeshBackend';
 import { GeoPoint } from '../../src/primitives/GeoPoint';
 import { Geodesic } from '../../src/primitives/Geodesic';
-import { plane } from '../../src/geometry/surfaces';
+import { plane } from '../../src/constructions';
 
 // The flat 3D baseline: a cube drawn from straight geodesics with uniform-size
 // vertices (scaleAt = 1).

@@ -106,3 +106,28 @@ export function hasToCylindrical<P, I>(
 ): g is Geometry<P, I> & Revolvable<P, I> & { toCylindrical(p: P): { r: number; theta: number; h: number } } {
   return isRevolvable(g) && typeof (g as any).toCylindrical === 'function';
 }
+
+/**
+ * Cylindrical coordinates (r from axis, θ about it, h along it) of a geometry's
+ * canonical axis — dispatches to its own `Revolvable` implementation, and throws
+ * (no guessing) for geometries with no rotation axis (e.g. Sol, or a Lorentzian
+ * space here). The guarded accessor behind every surface of revolution.
+ */
+export function cylindrical<P>(geom: Geometry<P, any>): Cylindrical<P> {
+  if (!isRevolvable<P, any>(geom)) {
+    throw new Error(`cylindrical: "${geom.kind}" has no rotation axis (not Revolvable); surfaces of revolution are undefined here`);
+  }
+  return geom.cylindrical();
+}
+
+/**
+ * The isometry rotating by `angle` about the geometry's canonical axis — i.e. it
+ * sends cyl.point(r, θ, h) ↦ cyl.point(r, θ + angle, h), the "spin" used to revolve
+ * a profile. Throws for geometries without a rotation axis.
+ */
+export function axisRotation<P, I = any>(geom: Geometry<P, I>, angle: number): I {
+  if (!isRevolvable<P, I>(geom)) {
+    throw new Error(`axisRotation: "${geom.kind}" has no rotation axis (not Revolvable)`);
+  }
+  return geom.axisRotation(angle);
+}

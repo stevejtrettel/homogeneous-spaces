@@ -23,7 +23,7 @@ import { EuclideanPlane } from '../../src/models/euclidean/EuclideanPlane';
 import { Stereographic } from '../../src/models/spherical/Stereographic';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
-import { cylindrical } from '../../src/geometry/surfaces';
+import { cylindrical } from '../../src/geometry/capabilities';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 
 // Ask for the surface over a wide u-window. The low floor only bites in H²×R (which

@@ -1,5 +1,5 @@
 import type { Geometry } from '../geometry/types';
-import { axisRotation } from '../geometry/surfaces';
+import { axisRotation } from '../geometry/capabilities';
 import { isSymmetric } from '../geometry/capabilities';
 import type { AnimateCallback } from '../core/types';
 

@@ -18,9 +18,10 @@ import { StackedModel } from '../../src/models/product/StackedModel';
 import { MeshBackend } from '../../src/render/mesh/MeshBackend';
 import { Geodesic } from '../../src/primitives/Geodesic';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
-import { cylindrical } from '../../src/geometry/surfaces';
+import { cylindrical } from '../../src/geometry/capabilities';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
-import { embeddableDomain, embedRotational, rotationalProfile } from '../../src/geometry/revolution';
+import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
+import { embedRotational } from '../../src/constructions';
 
 // The pseudosphere ds² = (du² + dθ²)/u² (a = b = 1/u, intrinsically a patch of
 // H²) embedded as a surface of revolution into each geometry — each showing only
