@@ -16,9 +16,8 @@ import { Vector3, Vector4 } from 'three';
 //
 // Components: a SpaceForm3 point is (p₀,p₁,p₂,p₃) = (x,y,z,w); the revolution direction
 // (in cylindrical coords) is the w-axis. Both regimes are conformal (stereographic
-// always is), so `revolutionBallScale` reports a true isotropic scale. Cross-k framing
-// (overall scale, anchoring, stage transform) is the CALLER's job — this is just the
-// raw chart at a single k.
+// always is). Cross-k framing (overall scale, anchoring, stage transform) is the
+// CALLER's job — this is just the raw chart at a single k.
 
 const K_POS = 1e-4; // below this, treat as k≤0 (use the plain conformal ball)
 
@@ -31,12 +30,4 @@ export function projectRevolutionBall(p: Vector4, k: number): Vector3 {
   }
   const s = 1 + p.x; // 1 + p₀ — ordinary conformal ball
   return new Vector3((2 * p.y) / s, (2 * p.z) / s, (2 * p.w) / s);
-}
-
-/** Isotropic conformal scale of `projectRevolutionBall` (render length / geodesic length). */
-export function revolutionBallScale(p: Vector4, k: number): number {
-  if (k > K_POS) { const R = 1 / Math.sqrt(k); return R / (R - p.w); }
-  const s = 1 + p.x;
-  const y2 = ((2 * p.y) / s) ** 2 + ((2 * p.z) / s) ** 2 + ((2 * p.w) / s) ** 2;
-  return 1 + (k / 4) * y2;
 }

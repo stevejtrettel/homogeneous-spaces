@@ -12,21 +12,6 @@ import { tangentFrame } from '../../src/geometry/frames';
 import { isSymmetric, type Symmetric } from '../../src/geometry/capabilities';
 
 /**
- * The geodesic circle of intrinsic `radius` about `center`: the locus of points
- * at distance `radius`, traced by exponentiating a rotating unit tangent. In S²
- * this is a circle of latitude about the centre, in H² a (correctly-shrinking)
- * hyperbolic circle, in E² an ordinary circle — same formula, different geometry.
- */
-export function geodesicCircle(
-  geom: Geometry<Vector3, any>,
-  radius: number,
-  center: Vector3 = geom.origin(),
-): GeoCurve<Vector3> {
-  const [e1, e2] = tangentFrame(geom, center); // orthonormal under the metric
-  return new GeoCurve<Vector3>((t) => polarPoint(geom, center, e1, e2, radius, 2 * Math.PI * t), 0, 1);
-}
-
-/**
  * The geodesic-polar point at radius `r`, angle `theta` about `center`, given an
  * orthonormal tangent frame (e1, e2) there: exp(center, r·(cosθ e1 + sinθ e2)).
  * The shared kernel behind both geodesic circles and the polar coordinate surface.
@@ -42,20 +27,6 @@ export function polarPoint(
   const v = e1.clone().multiplyScalar(r * Math.cos(theta))
     .add(e2.clone().multiplyScalar(r * Math.sin(theta)));
   return geom.exp(center, v);
-}
-
-/** A family of concentric geodesic circles (one per radius) about `center`. */
-export function geodesicCircles(
-  geom: Geometry<Vector3, any>,
-  radii: number[],
-  center: Vector3 = geom.origin(),
-): GeoCurve<Vector3>[] {
-  return radii.map((r) => geodesicCircle(geom, r, center));
-}
-
-/** `n` evenly-spaced radii in (0, max] — a convenient default circle family. */
-export function evenRadii(n: number, max: number): number[] {
-  return Array.from({ length: n }, (_, k) => (max * (k + 1)) / n);
 }
 
 /** Rescale a tangent to unit length under the metric at `p` (no-op if null). */
@@ -86,30 +57,6 @@ function unitNormal(geom: Geometry<Vector3, any>, p: Vector3, dir: Vector3): Vec
   const a = geom.metric(p, dir, e1);
   const b = geom.metric(p, dir, e2);
   return e1.clone().multiplyScalar(-b).add(e2.clone().multiplyScalar(a)); // unit, ⟂ dir
-}
-
-/**
- * The curve at constant signed perpendicular distance `dist` from the geodesic
- * (p0, t0): walk distance `dist` along the unit normal off each foot point γ(s).
- * Yields parallel lines in E², hypercycles (boundary-meeting arcs) in H², and
- * small circles flanking a great circle on S². Sign of `dist` picks the side.
- *
- * The normal is a FIXED normal at p0 carried along the geodesic by the space's
- * transvection (geodesic-flow isometry) — i.e. parallel transport. Deriving it
- * instead from a local frame at each point lets the frame's orientation flip
- * mid-curve, sending the curve from one side to the other (a real bug). Needs a
- * symmetric space (all our geometries are).
- */
-export function equidistantCurve(
-  geom: Geometry<Vector3, any>,
-  p0: Vector3,
-  t0: Vector3,
-  dist: number,
-  sMin: number,
-  sMax: number,
-): GeoCurve<Vector3> {
-  const setup = fermiSetup(geom, p0, t0);
-  return new GeoCurve<Vector3>((s) => fermiPoint(geom, p0, setup, s, dist), sMin, sMax);
 }
 
 /** Precomputed data for the Fermi (tube) coordinates around a geodesic (p0, t0). */
@@ -176,32 +123,6 @@ export function fermiCoordFn(
     if (k < 0) return [Math.atanh(clamp(pd / -form(P, p0), -0.999999, 0.999999)), Math.asinh(pn)]; // hyperbolic
     return [pd, pn]; // euclidean
   };
-}
-
-/**
- * A geodesic plus its equidistant curves at each distance in `dists`: the
- * `dist = 0` member is the geodesic itself. Pass `signedLevels` for a symmetric
- * spread on both sides.
- */
-export function equidistantFamily(
-  geom: Geometry<Vector3, any>,
-  p0: Vector3,
-  t0: Vector3,
-  dists: number[],
-  sMin: number,
-  sMax: number,
-): GeoCurve<Vector3>[] {
-  return dists.map((d) =>
-    d === 0
-      ? geodesicSegment(geom, p0, t0, sMin, sMax)
-      : equidistantCurve(geom, p0, t0, d, sMin, sMax));
-}
-
-/** Symmetric signed levels [-k·step, …, 0, …, k·step] (length 2k+1). */
-export function signedLevels(k: number, step: number): number[] {
-  const out: number[] = [];
-  for (let i = -k; i <= k; i++) out.push(i * step);
-  return out;
 }
 
 /**

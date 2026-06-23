@@ -9,7 +9,7 @@ import { Vector3 } from 'three';
 import type { Geometry } from '../../src/geometry/types';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 import { tangentFrame } from '../../src/geometry/frames';
-import { polarPoint, fermiSetup, fermiPoint } from './constructions';
+import { polarPoint } from './constructions';
 
 /**
  * Geodesic-polar surface about `center`: param = (r, θ), with r ∈ [0, rMax],
@@ -26,27 +26,6 @@ export function polarSurface(
   return new GeoSurface<Vector3>(
     (r, theta) => polarPoint(geom, center, e1, e2, r, theta),
     0, rMax, 0, thetaMax,
-  );
-}
-
-/**
- * Fermi (tube) surface about the geodesic (p0, t0): param = (s, d), with s the
- * arc length along the geodesic ∈ [sMin, sMax] and d the signed perpendicular
- * distance ∈ [-dHalf, dHalf]. Constant-d lines are equidistant curves, constant-s
- * lines are the orthogonal geodesics. A strip straddling the geodesic.
- */
-export function fermiSurface(
-  geom: Geometry<Vector3, any>,
-  p0: Vector3,
-  t0: Vector3,
-  sMin: number,
-  sMax: number,
-  dHalf: number,
-): GeoSurface<Vector3> {
-  const setup = fermiSetup(geom, p0, t0);
-  return new GeoSurface<Vector3>(
-    (s, d) => fermiPoint(geom, p0, setup, s, d),
-    sMin, sMax, -dHalf, dHalf,
   );
 }
 
