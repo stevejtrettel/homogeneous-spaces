@@ -38,12 +38,12 @@ const CONE = 0xf2b705; // gold light cone
 const geom = new Minkowski2();
 
 // Causal sign of the curve's tangent at parameter s: −1 timelike (inside cone),
-// +1 spacelike (outside), via the Minkowski norm of a central-difference tangent.
+// +1 spacelike (outside), via the geometry's metric on a central-difference tangent.
 function causalSign(gamma: (s: number) => Vector3, s: number): number {
   const h = 1e-3;
-  const u = gamma(s + h).clone().sub(gamma(s - h)); // (dt, dx, 0) in canonical coords
-  const interval = -u.x * u.x + u.y * u.y; // mink(u,u): <0 timelike, >0 spacelike
-  return interval < 0 ? -1 : 1;
+  const p = gamma(s);
+  const u = gamma(s + h).clone().sub(gamma(s - h)); // tangent (dt, dx, 0) in canonical coords
+  return geom.metric(p, u, u) < 0 ? -1 : 1; // ⟨u,u⟩ < 0 timelike, > 0 spacelike
 }
 
 // Draw `gamma` split into causal segments: contiguous runs of one causal type
