@@ -23,16 +23,16 @@ import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
 import { SpaceForm2 } from '../../src/geometry/SpaceForm2';
 import { snk } from '../../src/math/curvatureTrig';
 import { tangentFrame } from '../../src/geometry/frames';
-import { fermiSetup, fermiPoint } from '../_shared/constructions';
+import { fermiSetup, fermiPoint } from '../../src/constructions';
 import { projectRevolutionBall } from '../_shared/revolutionBall';
 import { collar } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile, type RevolutionProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, morphColor as sharedMorphColor, RIM_RED, WHITE, TWO_PI } from '../_shared/theme';
 import { createCollarDomainView } from '../_shared/collarDomainView';
 import { fmtK } from '../_shared/ui';
-import { buildRevolutionMesh } from '../_shared/revolutionFlow';
+import { buildRevolutionMesh } from '../../src/render/mesh/revolveMesh';
 
 const CORE = PALETTE.accent; // the core-geodesic (waist) highlight
 const WAIST = 0.5; // b(u) = WAIST·cosh(u); core geodesic length L = 2π·WAIST = π

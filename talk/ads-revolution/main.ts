@@ -16,10 +16,10 @@
 //   npm run talk ads-revolution
 
 import * as THREE from 'three';
-import { smoothstep as smooth, triangleWave } from '../_shared/easing';
+import { smoothstep as smooth, triangleWave } from '../../src/anim/easing';
 import { Vector3 } from 'three';
 import { createTalkApp, PALETTE, FAMILIES, mixHex, TWO_PI } from '../_shared/theme';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
 
 const { app } = createTalkApp({ cameraDistance: 6.6 });

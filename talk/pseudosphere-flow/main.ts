@@ -21,15 +21,15 @@ import { SpaceForm2 } from '../../src/geometry/SpaceForm2';
 import { SpaceFormDisk } from '../../src/models/SpaceFormDisk';
 import { snk, csk } from '../../src/math/curvatureTrig';
 import { tangentFrame } from '../../src/geometry/frames';
-import { fermiSetup, fermiPoint } from '../_shared/constructions';
+import { fermiSetup, fermiPoint } from '../../src/constructions';
 import { projectRevolutionBall } from '../_shared/revolutionBall';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, morphColor as sharedMorphColor, RIM_RED, WHITE, TWO_PI } from '../_shared/theme';
 import { createDomainView } from '../_shared/domainView';
-import { buildRevolutionMesh, pseudosphereEmbeds } from '../_shared/revolutionFlow';
+import { buildRevolutionMesh } from '../../src/render/mesh/revolveMesh';
 import { fmtK } from '../_shared/ui';
 
 const K0 = 2.0; // k sweeps within [−K0, K_HI]
@@ -477,16 +477,9 @@ function rebuild(k: number): void {
   surfMesh.visible = axisMesh.visible = true;
   sliceMesh.visible = sliceProfMesh.visible = sliceAxisMesh.visible = true;
 
-  // Refine the rim so it (and the chart band) move continuously with k.
-  let uMin = dom.uMin;
-  if (rimReal) {
-    const du = (U_REQ - U_FLOOR) / 1500;
-    let lo = uMin - du, hi = uMin;
-    if (!pseudosphereEmbeds(G3, lo) && pseudosphereEmbeds(G3, hi)) {
-      for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (pseudosphereEmbeds(G3, m)) hi = m; else lo = m; }
-      uMin = hi;
-    }
-  }
+  // embeddableDomain refines the rim to sub-sample precision, so it already moves
+  // continuously with k (no per-frame bisection needed here).
+  const uMin = dom.uMin;
 
   chart.setGeometry({ domain: { uMin, uMax: dom.uMax }, uWindow: U_WINDOW, color: accent, rimReal });
   chart.setSweep(TWO_PI);

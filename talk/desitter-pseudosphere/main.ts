@@ -17,13 +17,13 @@
 //   npm run talk desitter-pseudosphere
 
 import * as THREE from 'three';
-import { smootherstep as smoother } from '../_shared/easing';
+import { smootherstep as smoother } from '../../src/anim/easing';
 import { Vector3, Vector4 } from 'three';
 import { DeSitter3 } from '../../src/geometry/DeSitter3';
 import { CylinderModel } from '../../src/models/CylinderModel';
 import { DeSitterGlobalCylinder } from '../../src/models/lorentzian/DeSitterGlobalCylinder';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, RIM_RED } from '../_shared/theme';
 import { createPicker } from '../_shared/picker';
 import { createDomainView } from '../_shared/domainView';

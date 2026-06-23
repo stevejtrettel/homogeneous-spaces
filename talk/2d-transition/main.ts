@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import { createTalkApp, FAMILIES, PALETTE } from '../_shared/theme';
-import { makePolarGridMaterial } from '../_shared/gridMaterial';
+import { makePolarGridMaterial } from '../../src/render/materials/gridMaterial';
 
 const { app } = createTalkApp({ cameraDistance: 7 });
 app.camera.position.set(4.6, 2.6, 5.6);

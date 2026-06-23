@@ -17,13 +17,13 @@ import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
 import { SpaceForm2 } from '../../src/geometry/SpaceForm2';
 import { snk } from '../../src/math/curvatureTrig';
 import { tangentFrame } from '../../src/geometry/frames';
-import { fermiSetup, fermiPoint } from '../_shared/constructions';
+import { fermiSetup, fermiPoint } from '../../src/constructions';
 import { projectRevolutionBall } from '../_shared/revolutionBall';
 import { embeddableDomain, rotationalProfile, type RotationalSurface } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, morphColor as sharedMorphColor, RIM_RED, WHITE, TWO_PI } from '../_shared/theme';
-import { buildRevolutionMesh } from '../_shared/revolutionFlow';
+import { buildRevolutionMesh } from '../../src/render/mesh/revolveMesh';
 
 const K0 = 2.0, K_HI = 2.0; // k sweeps within [−K0, K_HI]
 

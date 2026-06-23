@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import type { Vector3 } from 'three';
-import type { Panel } from './panel';
+import type { Panel } from '../../src/render/Panel';
 
 export interface CrosshairOptions {
   pt: (a: number, b: number) => Vector3;

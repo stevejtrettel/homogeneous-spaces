@@ -21,8 +21,8 @@ import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 import { cylindrical, axisRotation } from '../../src/geometry/surfaces';
 import { createTalkApp, FAMILIES, PALETTE, mixHex } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { Panel } from '../../src/render/Panel';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 6 });
 app.camera.position.set(0, 1.7, 5.6);

@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { createTalkApp, FAMILIES, PALETTE, RIM_RED, TWO_PI, type RevolutionColors } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
+import { Panel } from '../../src/render/Panel';
 import { buildRevolution } from '../_shared/revolution';
 import { createPicker } from '../_shared/picker';
 import { createDomainView } from '../_shared/domainView';

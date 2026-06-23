@@ -20,10 +20,10 @@ import { StackedModel } from '../../src/models/product/StackedModel';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, morphColor as sharedMorphColor, RIM_RED, WHITE } from '../_shared/theme';
 import { createDomainView } from '../_shared/domainView';
-import { buildRevolutionMesh, pseudosphereEmbeds } from '../_shared/revolutionFlow';
+import { buildRevolutionMesh } from '../../src/render/mesh/revolveMesh';
 
 const { app } = createTalkApp({ cameraDistance: 6 });
 app.camera.position.set(0, 0, 6.6);
@@ -84,10 +84,6 @@ document.body.appendChild(label);
 
 const morphColor = (k: number): THREE.Color => sharedMorphColor(k, K0, K_HI);
 
-// Does the pseudosphere (a=b=1/u) embed at this u? circumradius in range AND the
-// meridian stays spacelike (r'² ≤ a²). Used to refine the rim continuously in k.
-const embeds = (G: SpaceForm2xR, u: number): boolean => pseudosphereEmbeds(G, u);
-
 let lastChartK = NaN;
 
 function rebuild(k: number): void {
@@ -107,17 +103,9 @@ function rebuild(k: number): void {
   if (!dom) { surfMesh.visible = axisMesh.visible = rimMesh.visible = bMesh.visible = false; return; }
   surfMesh.visible = axisMesh.visible = true;
 
-  // Refine the rim to a continuous uMin (embeddableDomain snaps to its samples).
-  let uMin = dom.uMin;
+  // embeddableDomain returns a sub-sample-precise rim, continuous in k.
+  const uMin = dom.uMin;
   const rimReal = uMin > U_FLOOR * 1.5;
-  if (rimReal) {
-    const du = (U_REQ - U_FLOOR) / 1500;
-    let lo = uMin - du, hi = uMin;
-    if (!embeds(G, lo) && embeds(G, hi)) {
-      for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (embeds(G, m)) hi = m; else lo = m; }
-      uMin = hi;
-    }
-  }
   const surface = { ...requested, uMin, uMax: dom.uMax };
   const prof = rotationalProfile(surface, G, { samples: 3000 });
   const lnLo = Math.log(surface.uMin), lnHi = Math.log(surface.uMax);

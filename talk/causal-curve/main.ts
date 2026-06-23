@@ -18,8 +18,8 @@ import { Minkowski2 } from '../../src/geometry/Minkowski2';
 import { MinkowskiPlane } from '../../src/models/lorentzian/MinkowskiPlane';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 import { createTalkApp, PALETTE, mixHex } from '../_shared/theme';
-import { Panel, contactShadow } from '../_shared/panel';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { Panel, contactShadow } from '../../src/render/Panel';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { buildConeTracer, type ConeTracer } from '../_shared/coneTracer';
 import type { Sampleable } from '../../src/render/mesh/CurveTube';
 

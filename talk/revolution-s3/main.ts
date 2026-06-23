@@ -9,7 +9,7 @@
 import { Spherical3 } from '../../src/geometry/Spherical3';
 import { Stereographic3 } from '../../src/models/spherical/Stereographic3';
 import { createTalkApp, FAMILIES } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
+import { Panel } from '../../src/render/Panel';
 import { buildRevolution } from '../_shared/revolution';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 4.5 });

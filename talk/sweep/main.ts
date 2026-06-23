@@ -9,7 +9,7 @@
 import { Euclidean3 } from '../../src/geometry/Euclidean3';
 import { EuclideanSpace } from '../../src/models/euclidean/EuclideanSpace';
 import { createTalkApp, FAMILIES } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
+import { Panel } from '../../src/render/Panel';
 import { buildRevolution } from '../_shared/revolution';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 5 });

@@ -17,10 +17,9 @@ import { PoincareDisk } from '../../src/models/hyperbolic/PoincareDisk';
 import { EuclideanPlane } from '../../src/models/euclidean/EuclideanPlane';
 import { SphereModel } from '../../src/models/spherical/SphereModel';
 import { createTalkApp, PALETTE, FAMILIES, mixHex, type RevolutionColors } from '../_shared/theme';
-import { Panel, contactShadow } from '../_shared/panel';
-import { geodesicSegment, fermiCoordFn, fermiSetup, fermiPoint } from '../_shared/constructions';
-import { polarSurface, squareSurface } from '../_shared/coordSurfaces';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { Panel, contactShadow } from '../../src/render/Panel';
+import { geodesicSegment, fermiCoordFn, fermiSetup, fermiPoint, polarSurface, squareSurface } from '../../src/constructions';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { buildCrosshair, pointMarker, type Crosshair } from '../_shared/crosshair';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 7 });

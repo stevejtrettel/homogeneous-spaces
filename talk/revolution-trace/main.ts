@@ -9,7 +9,7 @@
 //   npm run talk revolution-trace
 
 import * as THREE from 'three';
-import { smoothstep as smooth, clamp01 } from '../_shared/easing';
+import { smoothstep as smooth, clamp01 } from '../../src/anim/easing';
 import { Vector4 } from 'three';
 import { Hyperbolic3 } from '../../src/geometry/Hyperbolic3';
 import { PoincareBall } from '../../src/models/hyperbolic/PoincareBall';
@@ -17,8 +17,8 @@ import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 import { cylindrical, axisRotation, surfaceOfRevolution } from '../../src/geometry/surfaces';
 import { createTalkApp, FAMILIES, PALETTE, mixHex, TWO_PI } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { Panel } from '../../src/render/Panel';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 3.4 });
 app.camera.position.set(2.1, 1.5, 2.6);

@@ -26,10 +26,10 @@ import { SpaceForm2xTime } from '../../src/geometry/ProductR';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, morphColor as sharedMorphColor, RIM_RED, WHITE } from '../_shared/theme';
 import { createDomainView } from '../_shared/domainView';
-import { buildRevolutionMesh, pseudosphereEmbeds } from '../_shared/revolutionFlow';
+import { buildRevolutionMesh } from '../../src/render/mesh/revolveMesh';
 import { fmtK } from '../_shared/ui';
 
 const { app } = createTalkApp({ cameraDistance: 5 });
@@ -90,14 +90,11 @@ function rebuild(k: number): void {
   }
   surfMesh.visible = rimMesh.visible = axisMesh.visible = true;
 
-  // spacelike meridian (r'²≥a²) AND orbit radius s=1/u ≤ S_MAX. The lower edge is the
-  // base EQUATOR for k>0 (a real wall) or the S_MAX clip for k≤0 (toward the light cone /
-  // boundary at ∞). embeddableDomain gives the TRUE intrinsic strip; we clip only for render.
-  const drawable = (u: number): boolean => u >= 1 / S_MAX && pseudosphereEmbeds(G, u);
-  const bound = (inside: number, outside: number): number => { if (drawable(outside)) return outside; let a = inside, b = outside; for (let it = 0; it < 44; it++) { const m = (a + b) / 2; if (drawable(m)) a = m; else b = m; } return a; };
-  const uSeed = dom.uMax - 0.1 * (dom.uMax - dom.uMin);
-  const uHi = bound(uSeed, dom.uMax * 1.5); // the rim (turning circle)
-  const uLo = bound(uSeed, 0.9 / S_MAX); // the equator (k>0) or the S_MAX render clip
+  // embeddableDomain gives the TRUE intrinsic strip (refined rims): the turning
+  // circle on top and, for k>0, the base EQUATOR wall below. The render clip
+  // s = 1/u ≤ S_MAX bounds the lower edge for k ≤ 0 (toward the light cone / ∞).
+  const uHi = dom.uMax; // the rim (turning circle)
+  const uLo = Math.max(1 / S_MAX, dom.uMin); // the equator (k>0) or the S_MAX render clip
   const surf = { ...pseudosphere(U_FLOOR, U_REQ), uMin: uLo, uMax: uHi };
   const prof = rotationalProfile(surf, G, { samples: 4000 });
   const lnHi = Math.log(uHi), lnLo = Math.log(uLo);

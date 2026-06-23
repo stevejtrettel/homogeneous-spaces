@@ -10,7 +10,7 @@ import { Vector4 } from 'three';
 import { Hyperbolic3 } from '../../src/geometry/Hyperbolic3';
 import { PoincareBall } from '../../src/models/hyperbolic/PoincareBall';
 import { createTalkApp, FAMILIES, PALETTE } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
+import { Panel } from '../../src/render/Panel';
 import { buildRevolution } from '../_shared/revolution';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 3.4 });

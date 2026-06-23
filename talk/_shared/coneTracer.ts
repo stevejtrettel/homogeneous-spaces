@@ -7,9 +7,9 @@
 // (horizontal) — and a small tangent arrow. `tick(timeSeconds)` advances it.
 
 import * as THREE from 'three';
-import { triangleWave } from './easing';
+import { triangleWave } from '../../src/anim/easing';
 import { Vector3 } from 'three';
-import type { Panel } from './panel';
+import type { Panel } from '../../src/render/Panel';
 import type { Sampleable } from '../../src/render/mesh/CurveTube';
 
 export interface ConeTracer {

@@ -22,16 +22,16 @@
 
 import * as THREE from 'three';
 import { fitGroup } from '../_shared/layout';
-import { smoothstep as smooth, clamp01 } from '../_shared/easing';
+import { smoothstep as smooth, clamp01 } from '../../src/anim/easing';
 import { Vector3 } from 'three';
 import { createTalkApp, FAMILIES, PALETTE, mixHex, RIM_RED, TWO_PI, type RevolutionColors } from '../_shared/theme';
 import { ballBoundary } from '../_shared/ballBoundary';
-import { Panel } from '../_shared/panel';
+import { Panel } from '../../src/render/Panel';
 import { buildRevolution } from '../_shared/revolution';
 import { createPicker } from '../_shared/picker';
 import { createCollarDomainView } from '../_shared/collarDomainView';
-import { fermiSetup, fermiPoint, fermiCoordFn } from '../_shared/constructions';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { fermiSetup, fermiPoint, fermiCoordFn } from '../../src/constructions';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { Hyperbolic3 } from '../../src/geometry/Hyperbolic3';
 import { Euclidean3 } from '../../src/geometry/Euclidean3';
 import { Spherical3 } from '../../src/geometry/Spherical3';

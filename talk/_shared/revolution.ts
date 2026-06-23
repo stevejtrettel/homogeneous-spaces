@@ -14,8 +14,8 @@ import { cylindrical, axisRotation, surfaceOfRevolution } from '../../src/geomet
 import type { SurfaceMesh } from '../../src/render/mesh/SurfaceMesh';
 import type { CurveTube } from '../../src/render/mesh/CurveTube';
 import type { RevolutionColors } from './theme';
-import { makeGridMaterial } from './gridMaterial';
-import type { Panel } from './panel';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
+import type { Panel } from '../../src/render/Panel';
 
 const TWO_PI = 2 * Math.PI;
 

@@ -25,13 +25,14 @@ import { Vector3, Vector4 } from 'three';
 import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
 import { LorentzSpaceForm3 } from '../../src/geometry/LorentzSpaceForm3';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
-import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
+import { embeddableDomain, rotationalProfile, dsMeridian } from '../../src/geometry/revolution';
 import { projectRevolutionBall } from '../_shared/revolutionBall';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, RIM_RED, WHITE, TWO_PI } from '../_shared/theme';
 import { createSplitDomainView } from '../_shared/splitDomainView';
-import { buildRevolutionMesh, fitStage, newFitState, pseudosphereEmbeds, dsMeridian } from '../_shared/revolutionFlow';
+import { buildRevolutionMesh } from '../../src/render/mesh/revolveMesh';
+import { fitStage, newFitState } from '../_shared/layout';
 import { fmtK, createLabel } from '../_shared/ui';
 
 const K0 = 2.0; // k sweeps within [−K0, K0]; the Lorentzian side empties at k ≤ −1
@@ -111,16 +112,9 @@ function rebuildRiemannian(k: number): void {
   }
   riemSurf.visible = riemAxis.visible = true;
 
-  // Refine the rim so it (and the chart band) move continuously with k.
-  let uMin = dom.uMin;
-  if (rimReal) {
-    const du = (R_REQ - R_FLOOR) / 1500;
-    let lo = uMin - du, hi = uMin;
-    if (!pseudosphereEmbeds(G3, lo) && pseudosphereEmbeds(G3, hi)) {
-      for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (pseudosphereEmbeds(G3, m)) hi = m; else lo = m; }
-      uMin = hi;
-    }
-  }
+  // embeddableDomain refines the rim to sub-sample precision, so it already moves
+  // continuously with k (no per-frame bisection needed here).
+  const uMin = dom.uMin;
 
   const surface = { ...requested, uMin, uMax: dom.uMax };
   const prof = rotationalProfile(surface, G3, { samples: 5000 });
@@ -214,11 +208,9 @@ function rebuildLorentzian(k: number): void {
     const cyl = G.cylindrical();
     const dom = embeddableDomain(pseudosphere(L_FLOOR, L_REQ), G, { samples: 1500 });
     if (dom) {
-      // spacelike meridian AND orbit radius s = 1/u ≤ S_MAX (u ≥ 1/S_MAX).
-      const drawable = (u: number): boolean => u >= 1 / L_SMAX && pseudosphereEmbeds(G, u);
-      const uSeed = dom.uMax - 0.1 * (dom.uMax - dom.uMin);
-      const bound = (inside: number, outside: number): number => { if (drawable(outside)) return outside; let a = inside, b = outside; for (let it = 0; it < 44; it++) { const m = (a + b) / 2; if (drawable(m)) a = m; else b = m; } return a; };
-      const uHi = bound(uSeed, dom.uMax * 1.5), uLo = Math.max(1 / L_SMAX, bound(uSeed, dom.uMin * 0.5));
+      // embeddableDomain gives the true spacelike strip (refined rim); the render
+      // clip s = 1/u ≤ S_MAX bounds the lower edge (u ≥ 1/S_MAX).
+      const uHi = dom.uMax, uLo = Math.max(1 / L_SMAX, dom.uMin);
       if (uHi > uLo * 1.001) {
         const surf = { ...pseudosphere(L_FLOOR, L_REQ), uMin: uLo, uMax: uHi };
         const prof = rotationalProfile(surf, G, { samples: 4000 });

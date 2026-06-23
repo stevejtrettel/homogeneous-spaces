@@ -10,14 +10,14 @@
 //   npm run talk pseudosphere-snail
 
 import * as THREE from 'three';
-import { smootherstep as smoother } from '../_shared/easing';
+import { smootherstep as smoother } from '../../src/anim/easing';
 import { Vector3 } from 'three';
 import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
 import { projectRevolutionBall } from '../_shared/revolutionBall';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, RIM_RED, WHITE } from '../_shared/theme';
 
 const { app } = createTalkApp({ cameraDistance: 5 });

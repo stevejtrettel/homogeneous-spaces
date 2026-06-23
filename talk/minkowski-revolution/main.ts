@@ -13,17 +13,17 @@
 //   npm run talk minkowski-revolution
 
 import { fitGroup } from '../_shared/layout';
-import { smoothstep as smooth, triangleWave } from '../_shared/easing';
+import { smoothstep as smooth, triangleWave } from '../../src/anim/easing';
 import { Vector3 } from 'three';
 import { Minkowski2 } from '../../src/geometry/Minkowski2';
 import { Minkowski3 } from '../../src/geometry/Minkowski3';
 import { MinkowskiPlane } from '../../src/models/lorentzian/MinkowskiPlane';
 import { MinkowskiInertial3 } from '../../src/models/lorentzian/MinkowskiInertial3';
 import { createTalkApp, FAMILIES, PALETTE, mixHex, TWO_PI } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
+import { Panel } from '../../src/render/Panel';
 import { buildRevolution } from '../_shared/revolution';
 import { buildConeTracer } from '../_shared/coneTracer';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 

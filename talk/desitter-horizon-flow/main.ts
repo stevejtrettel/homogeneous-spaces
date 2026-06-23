@@ -15,8 +15,8 @@
 import * as THREE from 'three';
 import { Vector3, Box3 } from 'three';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { dsMeridian } from '../_shared/revolutionFlow';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { dsMeridian } from '../../src/geometry/revolution';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, RIM_RED, WHITE } from '../_shared/theme';
 
 const { app } = createTalkApp({ cameraDistance: 5.5 });
@@ -61,7 +61,7 @@ label.style.cssText = 'position:fixed;bottom:5vh;left:50%;transform:translateX(-
 document.body.appendChild(label);
 
 // The dS₂ meridian of the pseudosphere, integrated regularly across the horizon — the
-// shared RK4 integrator (talk/_shared/revolutionFlow.dsMeridian), reprojected to the
+// shared RK4 integrator (src/geometry/revolution.dsMeridian), reprojected to the
 // (σ, x₀) arrays this demo's global-time chart consumes. The shared sample {s, t} carries
 // orbit radius s = e^{−σ} and t = −x₀, so σ = −ln s and x₀ = −t recover them exactly.
 function meridian(rho: number, sigMin: number): { sig: number[]; x0: number[] } {

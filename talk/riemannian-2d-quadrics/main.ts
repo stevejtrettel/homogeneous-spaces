@@ -13,9 +13,9 @@ import { HyperboloidModel } from '../../src/models/HyperboloidModel';
 import { EuclideanPlane } from '../../src/models/euclidean/EuclideanPlane';
 import { SphereModel } from '../../src/models/spherical/SphereModel';
 import { createTalkApp, FAMILIES, mixHex, type RevolutionColors } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
-import { polarSurface, squareSurface } from '../_shared/coordSurfaces';
-import { makeGridMaterial, makePolarGridMaterial } from '../_shared/gridMaterial';
+import { Panel } from '../../src/render/Panel';
+import { polarSurface, squareSurface } from '../../src/constructions';
+import { makeGridMaterial, makePolarGridMaterial } from '../../src/render/materials/gridMaterial';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 8 });
 app.camera.position.set(0, 3.4, 7.5); // 3/4 view from above, to read the 3D quadrics

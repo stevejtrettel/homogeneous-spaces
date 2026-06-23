@@ -40,7 +40,7 @@ export type { Lorentzian, LorentzFrame } from './geometry/lorentzian';
 export { isSymmetric, isRevolvable, isPolarBase, isRevolutionMetric } from './geometry/capabilities';
 export type { Symmetric, Revolvable, RevolutionMetric, PolarBase } from './geometry/capabilities';
 // Surfaces of revolution: intrinsic surfaces + embedder + catalog
-export { arclengthSurface, rotationalProfile, embedRotational, embeddableDomain } from './geometry/revolution';
+export { arclengthSurface, rotationalProfile, embedRotational, embeddableDomain, embedsAt } from './geometry/revolution';
 export type { RotationalSurface, RevolutionProfile, EmbedOptions } from './geometry/revolution';
 export { roundSphere, flatCylinder, cone, pseudosphere, collar, catenoid } from './geometry/revolutionSurfaces';
 // Numerical geodesic engine (for geometries with no closed-form exp/log, e.g. BCV)
@@ -96,15 +96,33 @@ export { GeoSurface } from './primitives/GeoSurface';
 export { plane, verticalSlice, horizontalSlice, cylindrical, surfaceOfRevolution, axisRotation } from './geometry/surfaces';
 export type { Cylindrical, RevolutionOptions } from './geometry/surfaces';
 
+// Constructions — recipes that build model-agnostic drawables from a Geometry
+export {
+  unitTangent, unitNormal, polarPoint,
+  geodesicSegment, geodesicCircle, geodesicCircles, evenRadii, GeodesicRay, geodesicSpray,
+  fermiSetup, fermiPoint, fermiCoordFn, equidistantCurve, equidistantFamily, signedLevels,
+  polarSurface, fermiSurface, squareSurface,
+} from './constructions';
+export type { FermiSetup } from './constructions';
+
 // Animation
 export { animatePose, animateProp, flowAlong, glideTo, spin } from './anim/motion';
 export type { Poseable } from './anim/motion';
-export { linear, smoothstep, smootherstep, sineInOut, easeIn, easeOut, loop, pingpong, keyframes } from './anim/easing';
+export { linear, smoothstep, smootherstep, sineInOut, easeIn, easeOut, clamp01, triangleWave, loop, pingpong, keyframes } from './anim/easing';
 export type { Easing } from './anim/easing';
 
 // Rendering
 export { View, asView } from './render/View';
 export type { ViewLike } from './render/View';
+
+// Panel: one geometry × one model placed in world space (a row = a comparison)
+export { Panel, mountPanel, contactShadow, globeStage, diskStage, squareStage } from './render/Panel';
+
+// Materials (three.js grid / shader material factories)
+export { surfaceShader } from './render/materials/shaderMaterial';
+export type { SurfaceShaderOptions } from './render/materials/shaderMaterial';
+export { makeGridMaterial, makePolarGridMaterial } from './render/materials/gridMaterial';
+export type { GridAxis, GridOptions, PolarGridOptions } from './render/materials/gridMaterial';
 
 // Mesh backend
 export { MeshBackend } from './render/mesh/MeshBackend';

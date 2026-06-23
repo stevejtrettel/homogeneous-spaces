@@ -22,10 +22,10 @@ import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
 import { projectRevolutionBall } from '../_shared/revolutionBall';
 import { embeddableDomain, rotationalProfile, type RotationalSurface, type RevolutionProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, morphColor as sharedMorphColor, RIM_RED, WHITE, TWO_PI } from '../_shared/theme';
 import { fmtK } from '../_shared/ui';
-import { buildRevolutionMesh } from '../_shared/revolutionFlow';
+import { buildRevolutionMesh } from '../../src/render/mesh/revolveMesh';
 
 const M = 0.25; // so the critical curvature −1/(16M²) is exactly −1
 const R_FLOOR = 2.04 * M; // display floor just above the horizon (2M); the throat is capped here

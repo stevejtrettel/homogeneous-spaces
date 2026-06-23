@@ -17,12 +17,13 @@ import * as THREE from 'three';
 import { Vector3 } from 'three';
 import { LorentzSpaceForm3 } from '../../src/geometry/LorentzSpaceForm3';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
-import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
+import { embeddableDomain, rotationalProfile, dsMeridian } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, morphColor as sharedMorphColor, RIM_RED, WHITE } from '../_shared/theme';
 import { createDomainView } from '../_shared/domainView';
-import { buildRevolutionMesh, fitStage, pseudosphereEmbeds, dsMeridian } from '../_shared/revolutionFlow';
+import { buildRevolutionMesh } from '../../src/render/mesh/revolveMesh';
+import { fitStage } from '../_shared/layout';
 import { fmtK } from '../_shared/ui';
 
 const { app } = createTalkApp({ cameraDistance: 5 });
@@ -93,11 +94,9 @@ function rebuild(k: number): void {
     const cyl = G.cylindrical();
     const dom = embeddableDomain(pseudosphere(U_FLOOR, U_REQ), G, { samples: 1500 });
     if (dom) {
-      // spacelike meridian (r'²≥a²) AND orbit radius s=1/u ≤ S_MAX (u ≥ 1/S_MAX).
-      const drawable = (u: number): boolean => u >= 1 / S_MAX && pseudosphereEmbeds(G, u);
-      const uSeed = dom.uMax - 0.1 * (dom.uMax - dom.uMin);
-      const bound = (inside: number, outside: number): number => { if (drawable(outside)) return outside; let a = inside, b = outside; for (let it = 0; it < 44; it++) { const m = (a + b) / 2; if (drawable(m)) a = m; else b = m; } return a; };
-      const uHi = bound(uSeed, dom.uMax * 1.5), uLo = Math.max(1 / S_MAX, bound(uSeed, dom.uMin * 0.5));
+      // embeddableDomain gives the true spacelike strip (refined rim); the render
+      // clip s = 1/u ≤ S_MAX bounds the lower edge (u ≥ 1/S_MAX).
+      const uHi = dom.uMax, uLo = Math.max(1 / S_MAX, dom.uMin);
       if (uHi > uLo * 1.001) {
         uStar = uHi;
         const surf = { ...pseudosphere(U_FLOOR, U_REQ), uMin: uLo, uMax: uHi };

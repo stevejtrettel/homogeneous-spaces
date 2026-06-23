@@ -14,7 +14,7 @@
 //   npm run talk ads-cylinder
 
 import * as THREE from 'three';
-import { triangleWave } from '../_shared/easing';
+import { triangleWave } from '../../src/anim/easing';
 import { Vector3 } from 'three';
 import { createTalkApp, PALETTE, FAMILIES } from '../_shared/theme';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';

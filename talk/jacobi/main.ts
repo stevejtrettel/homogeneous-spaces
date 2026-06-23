@@ -17,8 +17,8 @@ import { EuclideanPlane } from '../../src/models/euclidean/EuclideanPlane';
 import { SphereModel } from '../../src/models/spherical/SphereModel';
 import { GeoPoint } from '../../src/primitives/GeoPoint';
 import { createTalkApp, PALETTE } from '../_shared/theme';
-import { Panel, mountPanel, globeStage, diskStage, squareStage } from '../_shared/panel';
-import { geodesicSpray, type GeodesicRay } from '../_shared/constructions';
+import { Panel, mountPanel, globeStage, diskStage, squareStage } from '../../src/render/Panel';
+import { geodesicSpray, type GeodesicRay } from '../../src/constructions';
 import { growPhase } from '../_shared/highlight';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 7 });

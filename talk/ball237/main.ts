@@ -17,8 +17,8 @@ import { Hyperbolic3 } from '../../src/geometry/Hyperbolic3';
 import { PoincareBall } from '../../src/models/hyperbolic/PoincareBall';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 import { createTalkApp, PALETTE, FAMILIES, mixHex } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
-import { surfaceShader } from '../_shared/shaderMaterial';
+import { Panel } from '../../src/render/Panel';
+import { surfaceShader } from '../../src/render/materials/shaderMaterial';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 5 });
 app.camera.position.set(0, 1.4, 4.4);

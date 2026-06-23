@@ -24,11 +24,11 @@ import { Vector3 } from 'three';
 import { Minkowski2 } from '../../src/geometry/Minkowski2';
 import { MinkowskiPlane } from '../../src/models/lorentzian/MinkowskiPlane';
 import { createTalkApp, PALETTE } from '../_shared/theme';
-import { Panel } from '../_shared/panel';
-import { surfaceShader } from '../_shared/shaderMaterial';
+import { Panel } from '../../src/render/Panel';
+import { surfaceShader } from '../../src/render/materials/shaderMaterial';
 import { createPicker } from '../_shared/picker';
 import { buildConeTracer, type ConeTracer } from '../_shared/coneTracer';
-import { buildRevolutionMesh } from '../_shared/revolutionFlow';
+import { buildRevolutionMesh } from '../../src/render/mesh/revolveMesh';
 import type { Sampleable } from '../../src/render/mesh/CurveTube';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 7 });

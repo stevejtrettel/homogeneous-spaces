@@ -23,7 +23,7 @@ import { Vector3 } from 'three';
 import { Euclidean3 } from '../../src/geometry/Euclidean3';
 import { rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { makeGridMaterial } from '../_shared/gridMaterial';
+import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, mixHex, RIM_RED, TWO_PI } from '../_shared/theme';
 
 const M = 1;

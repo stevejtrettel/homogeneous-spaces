@@ -24,9 +24,9 @@ import { SphereModel } from '../../src/models/spherical/SphereModel';
 import { Geodesic } from '../../src/primitives/Geodesic';
 import { tangentFrame } from '../../src/geometry/frames';
 import { createTalkApp, PALETTE, FAMILIES, mixHex, type RevolutionColors } from '../_shared/theme';
-import { Panel, contactShadow } from '../_shared/panel';
-import { polarSurface, squareSurface } from '../_shared/coordSurfaces';
-import { makeGridMaterial, makePolarGridMaterial } from '../_shared/gridMaterial';
+import { Panel, contactShadow } from '../../src/render/Panel';
+import { polarSurface, squareSurface } from '../../src/constructions';
+import { makeGridMaterial, makePolarGridMaterial } from '../../src/render/materials/gridMaterial';
 
 const { app, mesh } = createTalkApp({ cameraDistance: 7 });
 app.camera.position.set(0, 0.3, 7);
