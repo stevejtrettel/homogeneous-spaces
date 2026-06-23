@@ -1,6 +1,7 @@
 import { Vector3, Matrix3 } from 'three';
 import type { Model, Domain } from './types';
 import type { Geometry } from '../geometry/types';
+import { isLorentzian } from '../geometry/lorentzian';
 
 /**
  * The "embedding" view of a 2D quadric geometry: draw the canonical point — which
@@ -26,7 +27,12 @@ export class HyperboloidModel implements Model<Vector3> {
   constructor(geometry: Geometry<Vector3, Matrix3>, up = 0) {
     this.geometry = geometry;
     this.up = up;
-    this.domain = geometry.kind === 'spherical' ? { kind: 'sphere', radius: (geometry as any).rho } : { kind: 'plane' };
+    // The ambient quadric ⟨x,x⟩ = ±ρ² is the compact round sphere exactly when the
+    // ambient form is definite — i.e. Riemannian (non-Lorentzian) with positive
+    // curvature. Every other case (H², dS₂, AdS₂) is an unbounded hyperboloid → a
+    // 'plane' domain. The sphere's radius is ρ = 1/√k.
+    const isSphere = !isLorentzian(geometry) && geometry.curvature > 0;
+    this.domain = isSphere ? { kind: 'sphere', radius: 1 / Math.sqrt(geometry.curvature) } : { kind: 'plane' };
   }
 
   project(p: Vector3): Vector3 {

@@ -82,6 +82,3 @@ export interface Geometry<P = Point, I = Isometry> {
   /** Project a drifting point back exactly onto the space. */
   normalize(p: P): P;
 }
-
-/** Reusable 3x3 alias for model jacobians etc. */
-export type Mat3 = Matrix3;

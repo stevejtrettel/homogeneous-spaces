@@ -20,11 +20,6 @@ export function mink2(a: Vector3, b: Vector3): number {
   return -a.x * b.x - a.y * b.y + a.z * b.z;
 }
 
-/** ⟨a, a⟩. Negative for timelike, positive for spacelike. */
-export function minkNormSq(a: Vector3): number {
-  return mink(a, a);
-}
-
 /**
  * Lorentz boost (hyperbolic rotation) by rapidity `phi` in the timelike–
  * spacelike plane spanned by unit vectors `e0` (timelike, ⟨e0,e0⟩ = -1) and

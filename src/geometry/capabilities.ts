@@ -95,3 +95,14 @@ export function isRevolutionMetric<P, I>(g: Geometry<P, I>): g is Geometry<P, I>
 export function isPolarBase<P, I>(g: Geometry<P, I>): g is Geometry<P, I> & PolarBase<P, I> {
   return typeof (g as any).polar === 'function' && typeof (g as any).rotateAboutOrigin === 'function';
 }
+
+/**
+ * A `Revolvable` geometry that also provides the optional `toCylindrical` inverse
+ * (recovering `(r, θ, h)` from a point). Required by the geodesic-cylindrical
+ * display chart (`CylinderModel`); queried so the chart asks rather than sniffs.
+ */
+export function hasToCylindrical<P, I>(
+  g: Geometry<P, I>,
+): g is Geometry<P, I> & Revolvable<P, I> & { toCylindrical(p: P): { r: number; theta: number; h: number } } {
+  return isRevolvable(g) && typeof (g as any).toCylindrical === 'function';
+}

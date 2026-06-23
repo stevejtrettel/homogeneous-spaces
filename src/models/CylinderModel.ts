@@ -1,6 +1,7 @@
 import { Vector3, Matrix3 } from 'three';
 import type { Model, Domain } from './types';
 import type { Geometry } from '../geometry/types';
+import { hasToCylindrical } from '../geometry/capabilities';
 
 /**
  * A geodesic-cylindrical *display* chart for any `Revolvable` geometry that
@@ -26,11 +27,11 @@ export class CylinderModel<P> implements Model<P> {
   private rev: { toCylindrical(p: P): { r: number; theta: number; h: number }; cylindrical(): { point(r: number, theta: number, h: number): P } };
 
   constructor(geometry: Geometry<P, any>, vScale = 1) {
-    if (typeof (geometry as any).toCylindrical !== 'function') {
+    if (!hasToCylindrical(geometry)) {
       throw new Error(`CylinderModel: "${geometry.kind}" has no toCylindrical (cannot use the geodesic-cylindrical chart)`);
     }
     this.geometry = geometry;
-    this.rev = geometry as any;
+    this.rev = geometry;
     this.vScale = vScale;
   }
 
