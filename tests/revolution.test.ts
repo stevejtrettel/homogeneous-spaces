@@ -9,7 +9,7 @@ import { Minkowski3 } from '../src/geometry/Minkowski3';
 import { DeSitter3 } from '../src/geometry/DeSitter3';
 import { AntiDeSitter3 } from '../src/geometry/AntiDeSitter3';
 import { cylindrical } from '../src/geometry/surfaces';
-import { rotationalProfile, embedRotational, embeddableDomain, arclengthSurface, type RotationalSurface } from '../src/geometry/revolution';
+import { rotationalProfile, embedRotational, embeddableDomain, embedsAt, dsMeridian, arclengthSurface, type RotationalSurface } from '../src/geometry/revolution';
 import { roundSphere, flatCylinder, pseudosphere, collar } from '../src/geometry/revolutionSurfaces';
 import { near } from './helpers';
 
@@ -278,4 +278,43 @@ describe('SpaceForm2xTime — the continuous-curvature static spacetime (timelik
       matches(g, surface, [Math.sqrt(dom.uMin * dom.uMax)], 1e-2);
     }
   });
+});
+
+describe('embedsAt + refined embeddableDomain boundary', () => {
+  const E3 = new Euclidean3();
+  const surf = pseudosphere(0.1, 6); // a = b = 1/u; in E³ the rim is exactly u = 1 (r'² = a²)
+
+  it('embedsAt matches the known E³ rim at u = 1', () => {
+    expect(embedsAt(surf, E3, 0.9)).toBe(false);
+    expect(embedsAt(surf, E3, 1.1)).toBe(true);
+  });
+
+  it('refines uMin to the true rim, independent of sample count', () => {
+    const coarse = embeddableDomain(surf, E3, { samples: 32 })!; // grid spacing ≈ 0.18
+    const fine = embeddableDomain(surf, E3, { samples: 2000 })!;
+    near(coarse.uMin, 1.0, 1e-4); // bisection refines past the coarse grid
+    near(fine.uMin, 1.0, 1e-4);
+    near(coarse.uMin, fine.uMin, 1e-4); // boundary independent of the sample grid
+  });
+
+  it('the refined uMin is the last embeddable u', () => {
+    const dom = embeddableDomain(surf, E3, { samples: 64 })!;
+    expect(embedsAt(surf, E3, dom.uMin + 1e-3)).toBe(true);
+    expect(embedsAt(surf, E3, dom.uMin - 1e-3)).toBe(false);
+  });
+});
+
+describe('dsMeridian (de Sitter pseudosphere meridian across the horizon)', () => {
+  for (const rho of [0.8, 1.5]) {
+    it(`ρ=${rho}: rim gauge, reaches sMax, crosses the horizon`, () => {
+      const sMax = 3.2;
+      const P = dsMeridian(rho, 400, sMax);
+      near(P[0].t, 0, 1e-6); // rim gauge x₀ = 0
+      near(P[0].s, rho / Math.sqrt(rho * rho + 1), 1e-4); // rim orbit radius s = 1/u⋆
+      near(P[P.length - 1].s, sMax, 1e-6); // flares out to the clip
+      for (let i = 1; i < P.length; i++) expect(P[i].s).toBeGreaterThanOrEqual(P[i - 1].s - 1e-12); // monotone rim → flare
+      // the whole point: it is REGULAR across the cosmological horizon s = ρ
+      expect(P.some((p) => p.s < rho) && P.some((p) => p.s > rho)).toBe(true);
+    });
+  }
 });

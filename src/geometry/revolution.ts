@@ -148,12 +148,47 @@ export function rotationalProfile<P, I>(
 }
 
 /**
+ * Does `surface` embed into `geom` at parameter `u`? The meridian must be real —
+ * b(u) within the circumradius' range, so r = W⁻¹(b) is finite — and spacelike by
+ * signature: ε(a² − r'²) ≥ 0, where ε is the axis sign (+1 spacelike / Riemannian,
+ * −1 timelike / Lorentzian). `minAxialStretch` optionally rejects points near a
+ * horizon (V = axialStretch → 0). The pointwise kernel behind `embeddableDomain`;
+ * use it directly to gate per-u drawing or to bisect for a precise boundary.
+ */
+export function embedsAt<P, I>(
+  surface: RotationalSurface,
+  geom: Geometry<P, I>,
+  u: number,
+  opts: { minAxialStretch?: number } = {},
+): boolean {
+  if (!isRevolutionMetric<P, I>(geom)) return false;
+  const r = geom.radiusForCircum(surface.b(u));
+  if (!Number.isFinite(r)) return false;
+  const rp = radiusDeriv(geom, surface.b, u);
+  if (!Number.isFinite(rp)) return false;
+  const av = surface.a(u);
+  if (axisSignOf(geom) * (av * av - rp * rp) < -1e-9) return false;
+  const Vfloor = opts.minAxialStretch ?? 0;
+  return Vfloor <= 0 || geom.axialStretch(r) >= Vfloor;
+}
+
+/** Bisect the [valid, invalid] u-gap (40 iters) and return the last known-valid u. */
+function refineBoundary(valid: number, invalid: number, test: (u: number) => boolean): number {
+  let a = valid, b = invalid;
+  for (let it = 0; it < 40; it++) { const m = 0.5 * (a + b); if (test(m)) a = m; else b = m; }
+  return a;
+}
+
+/**
  * The largest contiguous sub-interval of `[surface.uMin, surface.uMax]` on which
- * `surface` actually embeds into `geom` — where b(u) is within the circumradius'
- * range AND the slope condition r'(u)² ≤ a(u)² holds. Returns null if no portion
- * embeds. Use it to draw "only the part that fits" when a surface overflows a
- * geometry (e.g. the pseudosphere needs u ≥ 1 in E³, u ≥ √2 in S³, but all of it
- * fits in H³).
+ * `surface` actually embeds into `geom` (`embedsAt` holds). Returns null if no
+ * portion embeds. Use it to draw "only the part that fits" when a surface
+ * overflows a geometry (e.g. the pseudosphere needs u ≥ 1 in E³, u ≥ √2 in S³, but
+ * all of it fits in H³).
+ *
+ * The two boundaries are refined by bisection to sub-sample precision, so they
+ * move CONTINUOUSLY as the geometry varies rather than snapping to the sample grid
+ * (callers no longer need to re-bisect the rim themselves).
  */
 export function embeddableDomain<P, I>(
   surface: RotationalSurface,
@@ -162,27 +197,13 @@ export function embeddableDomain<P, I>(
 ): { uMin: number; uMax: number } | null {
   if (!isRevolutionMetric<P, I>(geom)) return null;
   const N = opts.samples ?? 512;
-  // Optionally drop points where the axial stretch V(r) is below a floor — i.e.
-  // near a horizon (V→0, e.g. the dS³ cosmological horizon), where the profile
-  // runs to infinite proper time and can't be drawn.
-  const Vfloor = opts.minAxialStretch ?? 0;
-  const { a, b, uMin, uMax } = surface;
+  const { uMin, uMax } = surface;
+  const test = (u: number): boolean => embedsAt(surface, geom, u, opts);
   const us = new Array(N + 1);
-  const rs = new Array(N + 1);
-  for (let i = 0; i <= N; i++) {
-    us[i] = uMin + ((uMax - uMin) * i) / N;
-    rs[i] = geom.radiusForCircum(b(us[i]));
-  }
-  const eps = axisSignOf(geom);
   const valid = new Array(N + 1);
   for (let i = 0; i <= N; i++) {
-    const rp = radiusDeriv(geom, b, us[i]);
-    const av = a(us[i]);
-    valid[i] =
-      Number.isFinite(rs[i]) &&
-      Number.isFinite(rp) &&
-      eps * (av * av - rp * rp) >= -1e-9 &&
-      (Vfloor <= 0 || geom.axialStretch(rs[i]) >= Vfloor);
+    us[i] = uMin + ((uMax - uMin) * i) / N;
+    valid[i] = test(us[i]);
   }
   // Longest contiguous run of valid samples.
   let bestLo = -1, bestHi = -1, curLo = -1;
@@ -195,7 +216,11 @@ export function embeddableDomain<P, I>(
     }
   }
   if (bestLo < 0) return null;
-  return { uMin: us[bestLo], uMax: us[bestHi] };
+  // Refine each end against its invalid neighbour. An end sitting at the surface's
+  // own [uMin,uMax] has no invalid neighbour to bisect — leave it as is.
+  const lo = bestLo > 0 ? refineBoundary(us[bestLo], us[bestLo - 1], test) : us[bestLo];
+  const hi = bestHi < N ? refineBoundary(us[bestHi], us[bestHi + 1], test) : us[bestHi];
+  return { uMin: lo, uMax: hi };
 }
 
 /** Embed an intrinsic `RotationalSurface` into `geom` as a drawable `GeoSurface`. */
@@ -210,4 +235,37 @@ export function embedRotational<P, I>(
     (u: number) => ({ r: profile.r(u), h: profile.h(u) }),
     { sMin: surface.uMin, sMax: surface.uMax, thetaMax: surface.thetaMax },
   );
+}
+
+/**
+ * The de Sitter meridian of the unit pseudosphere, integrated REGULARLY across the
+ * cosmological horizon — where the static embedder (`rotationalProfile`) breaks down
+ * (V = axial stretch → 0, infinite proper time). Works in null coordinates
+ * p = x₁+x₀, q = x₁−x₀ (gauge x₀ = 0 at the rim σ⋆), re-projected each step onto the
+ * dS₂ constraint −x₀² + x₁² = ρ² − f(σ)² with f(σ) = e^{−σ}. Returns the chart
+ * profile {s = orbit radius e^{−σ}, t = timelike coordinate −x₀} from rim → flare,
+ * for an embedding radius ρ = 1/√k. `n` integration steps down to orbit radius `sMax`.
+ */
+export function dsMeridian(rho: number, n = 260, sMax = 3.2): { s: number; t: number }[] {
+  const f = (s: number): number => Math.exp(-s);
+  const D = (s: number): number => rho * rho - f(s) ** 2, E = (s: number): number => 1 - f(s) ** 2, Dp = (s: number): number => 2 * f(s) ** 2;
+  const der = (s: number, _p: number, q: number): [number, number] => { const dd = Math.max(0, Dp(s) ** 2 - 4 * D(s) * E(s)); const pp = (Dp(s) + Math.sqrt(dd)) / (2 * q); return [pp, E(s) / pp]; };
+  const sigStar = 0.5 * Math.log(1 + 1 / (rho * rho));
+  const sigMin = -Math.log(sMax);
+  const x1s = Math.sqrt(Math.max(1e-9, D(sigStar)));
+  let p = x1s, q = x1s, sig = sigStar;
+  const out: { s: number; t: number }[] = [];
+  const step = (sigMin - sigStar) / n;
+  for (let i = 0; i <= n; i++) {
+    let x0 = (p - q) / 2, x1 = (p + q) / 2;
+    const m = -x0 * x0 + x1 * x1, tgt = D(sig);
+    if (m > 1e-9) { const sc = Math.sqrt(tgt / m); x0 *= sc; x1 *= sc; }
+    out.push({ s: f(sig), t: -x0 }); // −x0 ⇒ flare to the future (up), continuous with k≤0
+    const [a1, b1] = der(sig, p, q);
+    const [a2, b2] = der(sig + step / 2, p + (step / 2) * a1, q + (step / 2) * b1);
+    const [a3, b3] = der(sig + step / 2, p + (step / 2) * a2, q + (step / 2) * b2);
+    const [a4, b4] = der(sig + step, p + step * a3, q + step * b3);
+    p += (step / 6) * (a1 + 2 * a2 + 2 * a3 + a4); q += (step / 6) * (b1 + 2 * b2 + 2 * b3 + b4); sig += step;
+  }
+  return out;
 }
