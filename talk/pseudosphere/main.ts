@@ -20,8 +20,11 @@
 //   npm run talk pseudosphere
 
 import * as THREE from 'three';
+import { fitGroup } from '../_shared/layout';
+import { smoothstep as smooth, clamp01 } from '../_shared/easing';
 import { Vector3 } from 'three';
-import { createTalkApp, FAMILIES, PALETTE, mixHex, type RevolutionColors } from '../_shared/theme';
+import { createTalkApp, FAMILIES, PALETTE, mixHex, RIM_RED, TWO_PI, type RevolutionColors } from '../_shared/theme';
+import { ballBoundary } from '../_shared/ballBoundary';
 import { Panel } from '../_shared/panel';
 import { buildRevolution } from '../_shared/revolution';
 import { createPicker } from '../_shared/picker';
@@ -47,8 +50,6 @@ import { cylindrical } from '../../src/geometry/surfaces';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 
-const TWO_PI = 2 * Math.PI;
-const RED = 0xd83b30; // the hard-edge / rim colour
 const U_FLOOR = 0.02; // request the surface from far below any real rim…
 const U_REQ = 50; // …FAR up the cusp toward u → ∞ (shows much more of the funnel)
 const U_WINDOW: [number, number] = [U_FLOOR, U_REQ];
@@ -114,6 +115,17 @@ app.camera.position.set(CAM.x, CAM.y, CAM.dist);
 app.controls.target.set(CAM.x, 0, 0);
 app.controls.update();
 
+// The two camera framings: the close triple-view (one geometry) and the pulled-
+// back gallery (all three final surfaces in a row).
+const SINGLE_CAM = { pos: new Vector3(CAM.x, CAM.y, CAM.dist), target: new Vector3(CAM.x, 0, 0) };
+const GALLERY_CAM = { pos: new Vector3(1.5, 0.8, 12.5), target: new Vector3(1.5, 0, 0) };
+const GALLERY_X = [-2.7, 1.5, 5.7]; // three columns, centred on the camera target
+function setCamera(pos: THREE.Vector3, target: THREE.Vector3): void {
+  app.camera.position.copy(pos);
+  app.controls.target.copy(target);
+  app.controls.update();
+}
+
 // The abstract domain, as a tall strip running up the LEFT edge.
 const strip = createDomainView('uhp', { width: 260, height: 900 });
 strip.el.style.cssText = [
@@ -124,17 +136,6 @@ const svgEl = strip.el.querySelector('svg');
 if (svgEl) { svgEl.style.height = '95vh'; svgEl.style.width = 'auto'; svgEl.removeAttribute('width'); }
 document.body.appendChild(strip.el);
 
-const smooth = (x: number): number => x * x * (3 - 2 * x);
-const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
-
-/** A faint ideal-boundary sphere (∂H³ for the Poincaré ball). */
-function ballBoundary(): THREE.Object3D {
-  const g = new THREE.SphereGeometry(1, 64, 48);
-  const m = new THREE.MeshBasicMaterial({ color: PALETTE.slate, transparent: true, opacity: 0.06, side: THREE.BackSide });
-  const obj = new THREE.Mesh(g, m);
-  (obj as any).dispose = (): void => { g.dispose(); m.dispose(); };
-  return obj;
-}
 
 /** A small lit red ball at a canonical point, parked in a panel. Carries its base
  *  (display) scale in userData so a reveal animation can scale it 0→1. */
@@ -153,29 +154,13 @@ function makeBall(panel: Panel<any>, pointP: any, color: number, radius: number)
 
 /** Scale a group to fit a 2·targetHalf box (by its larger screen dimension) and
  *  recentre it at world x = `cx` (y, z centred). */
-function fitGroup(group: THREE.Object3D, cx: number, targetHalf: number): void {
-  let box = new THREE.Box3().setFromObject(group);
-  if (box.isEmpty()) return;
-  const size = box.getSize(new THREE.Vector3());
-  const s = targetHalf / Math.max(1e-3, Math.max(size.x, size.y) / 2);
-  group.scale.multiplyScalar(s);
-  box = new THREE.Box3().setFromObject(group);
-  const c = box.getCenter(new THREE.Vector3());
-  group.position.x += cx - c.x;
-  group.position.y += -c.y;
-  group.position.z += -c.z;
-}
 
 // ---- the live scene (rebuilt on each picker change) -------------------------
+// Either the animated triple-view of one geometry (`tick` drives it) or the
+// static gallery of all three final surfaces (no `tick`).
 interface Scene {
-  sliceProfGeo: GeoCurve<Vector3>;
-  sliceProfTube: { rebuild(): void };
-  sliceBall: THREE.Mesh | null;
-  rig: ReturnType<typeof buildRevolution<any>>;
-  revBall: THREE.Mesh | null;
-  rimGeo: GeoCurve<any> | null;
-  rimCircle: { rebuild(): void } | null;
   dispose(): void;
+  tick?(t: number): void;
 }
 let scene: Scene | null = null;
 
@@ -265,7 +250,7 @@ function build(id: string): void {
   sliceProfGeo.tMax = 1; // full extent for framing; the animation resets it
   const sliceProfTube = slicePanel.curve(sliceProfGeo, { color: cfg.colors.curve, width: 0.03 });
   // The red ball where it stops — only where there is a real rim (none in H³).
-  const sliceBall = rimReal ? makeBall(slicePanel, fermiPoint(s2.geom, p0, setup, hLo, Rmax), RED, 0.06) : null;
+  const sliceBall = rimReal ? makeBall(slicePanel, fermiPoint(s2.geom, p0, setup, hLo, Rmax), RIM_RED, 0.06) : null;
 
   app.scene.add(slicePanel.group);
   fitGroup(slicePanel.group, SLICE_X, SLICE_SIZE * (cfg.sliceScale ?? 1));
@@ -295,7 +280,7 @@ function build(id: string): void {
   });
 
   // The red dot on the profile at the rim, in the 3D plane (none in H³).
-  const revBall = rimReal ? makeBall(panel, cylindrical<any>(geom).point(Rmax, 0, hLo), RED, 0.05) : null;
+  const revBall = rimReal ? makeBall(panel, cylindrical<any>(geom).point(Rmax, 0, hLo), RIM_RED, 0.05) : null;
 
   // The growing red rim circle (none in H³).
   let rimGeo: GeoCurve<any> | null = null;
@@ -303,16 +288,45 @@ function build(id: string): void {
   if (rimReal) {
     const cyl = cylindrical<any>(geom);
     rimGeo = new GeoCurve<any>((t: number) => cyl.point(Rmax, TWO_PI * t, hLo), 0, 1e-3);
-    rimCircle = panel.curve(rimGeo, { color: RED, width: 0.04 });
+    rimCircle = panel.curve(rimGeo, { color: RIM_RED, width: 0.04 });
   }
 
   rig.setAngle(TWO_PI); // full sweep, to frame the camera to the whole funnel…
   fitGroup(panel.group, REV_X, REV_SIZE);
   rig.setAngle(1e-3); // …then collapse for the staged reveal.
 
+  // The staged per-frame animation for this geometry's triple-view.
+  // τ ∈ [0,1): hold · trace the profile in the slice · reveal it in 3D · revolve · hold.
+  const tick = (t: number): void => {
+    const tau = (t % CYCLE) / CYCLE;
+
+    // Trace the profile in the slice (tail → cusp); reveal the red ball as it lands.
+    const traceP = smooth(clamp01((tau - T_TRACE0) / (T_TRACE1 - T_TRACE0)));
+    sliceProfGeo.tMax = Math.max(1e-3, traceP);
+    sliceProfTube.rebuild();
+    if (sliceBall) {
+      const reveal = smooth(clamp01((traceP - 0.82) / 0.18));
+      sliceBall.scale.setScalar((sliceBall.userData.base as number) * reveal);
+    }
+
+    // Reveal the same curve (and its red dot) in the 3D plane after the trace.
+    const shown = tau >= T_REVEAL;
+    if (rig.curve) rig.curve.visible = shown;
+    if (revBall) revBall.visible = shown;
+
+    // Revolve: sweep the surface + grow the red rim; fill the abstract domain.
+    const sweepP = smooth(clamp01((tau - T_SWEEP0) / (T_SWEEP1 - T_SWEEP0)));
+    const theta = sweepP * TWO_PI;
+    rig.setAngle(Math.max(1e-3, theta));
+    strip.setSweep(theta);
+    if (rimGeo && rimCircle) {
+      rimGeo.tMax = Math.max(1e-3, sweepP);
+      rimCircle.rebuild();
+    }
+  };
+
   scene = {
-    sliceProfGeo, sliceProfTube, sliceBall,
-    rig, revBall, rimGeo, rimCircle,
+    tick,
     dispose(): void {
       rig.axis.dispose();
       rig.plane.dispose();
@@ -326,9 +340,101 @@ function build(id: string): void {
   };
 }
 
+// ---- the gallery: the three FINAL surfaces, side by side ===================
+// Just the swept surfaces of revolution (E³ / H³ / S³), fully revolved — no
+// slice, no domain strip, no rotating plane, no rim/balls, no animation.
+
+/** Solve which part of the pseudosphere embeds in `cfg`'s geometry, and its
+ *  embedded profile — the data both `build` and the gallery need. */
+function profileData(cfg: Cfg) {
+  const { geom, model } = cfg.make();
+  const requested = pseudosphere(U_FLOOR, U_REQ);
+  const dom = embeddableDomain(requested, geom, { samples: 2000 });
+  if (!dom) return null;
+  const surface = { ...requested, uMin: dom.uMin, uMax: dom.uMax };
+  const prof = rotationalProfile(surface, geom, { samples: 800 });
+  const lnLo = Math.log(surface.uMin);
+  const lnHi = Math.log(surface.uMax);
+  const uOf = (s: number): number => Math.exp(lnLo + s * (lnHi - lnLo));
+  return {
+    geom, model, prof, uOf,
+    Rmax: prof.r(surface.uMin),
+    hLo: prof.h(surface.uMin),
+    hHi: prof.h(surface.uMax),
+    rimReal: dom.uMin > U_FLOOR * 1.5, // a real cut-off rim (E³, S³) vs whole-embed (H³)
+  };
+}
+
+function buildGallery(): void {
+  scene?.dispose();
+  scene = null;
+
+  const disposers: Array<() => void> = [];
+  CONFIGS.forEach((cfg, i) => {
+    const d = profileData(cfg);
+    if (!d) return;
+    const { geom, model, prof, uOf, Rmax, hLo, hHi } = d;
+
+    const panel = new Panel(geom, model, mesh).orient(...cfg.orient);
+    app.scene.add(panel.group);
+    if (cfg.boundary) panel.add(ballBoundary());
+
+    const profile = (s: number): { r: number; h: number } => { const u = uOf(s); return { r: prof.r(u), h: prof.h(u) }; };
+    const hMax = hLo + Math.min(hHi - hLo, 3.2);
+    const rig = buildRevolution(panel, {
+      colors: cfg.colors,
+      R: Rmax * 1.06,
+      hMin: hLo,
+      hMax,
+      profile,
+      axisRange: cfg.axisRange ?? [hLo - 0.4, hMax + 0.4],
+      grid: cfg.grid,
+      uSegments: 220,
+      surfaceSegments: 150,
+      curveWidth: 0.02,
+    });
+    rig.setAngle(TWO_PI);          // the FINAL, fully-revolved surface
+    rig.plane.visible = false;     // no rotating slice plane
+    if (rig.curve) rig.curve.visible = false; // no generating-curve tube
+
+    // The red rim where the surface is cut off (E³, S³ only — H³ embeds wholly).
+    let rim: { dispose(): void } | null = null;
+    if (d.rimReal) {
+      const cyl = cylindrical<any>(geom);
+      const rimGeo = new GeoCurve<any>((t: number) => cyl.point(Rmax, TWO_PI * t, hLo), 0, 1);
+      rim = panel.curve(rimGeo, { color: RIM_RED, width: 0.04 });
+    }
+
+    fitGroup(panel.group, GALLERY_X[i], REV_SIZE);
+    disposers.push((): void => {
+      rig.axis.dispose();
+      rig.plane.dispose();
+      rig.curve?.dispose();
+      rig.surface?.dispose();
+      (rim as any)?.dispose?.();
+      app.scene.remove(panel.group);
+    });
+  });
+
+  scene = { dispose(): void { disposers.forEach((dispose) => dispose()); } };
+}
+
+/** Dispatch a picker choice: a single geometry (close, animated) or the gallery. */
+function rebuild(id: string): void {
+  const gallery = id === 'gallery';
+  strip.el.style.display = gallery ? 'none' : '';
+  strip.toggleEl.style.display = gallery ? 'none' : '';
+  setCamera(gallery ? GALLERY_CAM.pos : SINGLE_CAM.pos, gallery ? GALLERY_CAM.target : SINGLE_CAM.target);
+  if (gallery) buildGallery();
+  else build(id);
+}
+
 const picker = createPicker(
-  CONFIGS.map((c) => ({ id: c.id, label: c.label, color: c.accent })),
-  build,
+  [
+    ...CONFIGS.map((c) => ({ id: c.id, label: c.label, color: c.accent })),
+    { id: 'gallery', label: 'Gallery', color: PALETTE.ink },
+  ],
+  rebuild,
   'euclidean',
 );
 document.body.appendChild(picker.el);
@@ -341,34 +447,7 @@ const T_TRACE0 = 0.08, T_TRACE1 = 0.40; // trace the slice profile
 const T_REVEAL = 0.44; // reveal the same curve in the 3D plane
 const T_SWEEP0 = 0.50, T_SWEEP1 = 0.84; // revolve
 
-app.addAnimateCallback((t) => {
-  if (!scene) return;
-  const tau = (t % CYCLE) / CYCLE;
+app.addAnimateCallback((t) => { scene?.tick?.(t); });
 
-  // Trace the profile in the slice (tail → cusp); reveal the red ball as it lands.
-  const traceP = smooth(clamp01((tau - T_TRACE0) / (T_TRACE1 - T_TRACE0)));
-  scene.sliceProfGeo.tMax = Math.max(1e-3, traceP);
-  scene.sliceProfTube.rebuild();
-  if (scene.sliceBall) {
-    const reveal = smooth(clamp01((traceP - 0.82) / 0.18));
-    scene.sliceBall.scale.setScalar((scene.sliceBall.userData.base as number) * reveal);
-  }
-
-  // Reveal the same curve (and its red dot) in the 3D plane after the trace.
-  const shown = tau >= T_REVEAL;
-  if (scene.rig.curve) scene.rig.curve.visible = shown;
-  if (scene.revBall) scene.revBall.visible = shown;
-
-  // Revolve: sweep the surface + grow the red rim; fill the abstract domain.
-  const sweepP = smooth(clamp01((tau - T_SWEEP0) / (T_SWEEP1 - T_SWEEP0)));
-  const theta = sweepP * TWO_PI;
-  scene.rig.setAngle(Math.max(1e-3, theta));
-  strip.setSweep(theta);
-  if (scene.rimGeo && scene.rimCircle) {
-    scene.rimGeo.tMax = Math.max(1e-3, sweepP);
-    scene.rimCircle.rebuild();
-  }
-});
-
-build('euclidean');
+rebuild('euclidean');
 app.start();

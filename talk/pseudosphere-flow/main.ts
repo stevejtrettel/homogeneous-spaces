@@ -27,17 +27,16 @@ import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
 import { makeGridMaterial } from '../_shared/gridMaterial';
-import { createTalkApp, PALETTE, FAMILIES } from '../_shared/theme';
+import { createTalkApp, PALETTE, FAMILIES, morphColor as sharedMorphColor, RIM_RED, WHITE, TWO_PI } from '../_shared/theme';
 import { createDomainView } from '../_shared/domainView';
+import { buildRevolutionMesh, pseudosphereEmbeds } from '../_shared/revolutionFlow';
+import { fmtK } from '../_shared/ui';
 
-const RED = 0xd83b30;
 const K0 = 2.0; // k sweeps within [−K0, K_HI]
 const K_HI = 2.0;
 const U_FLOOR = 0.35;
 const U_REQ = 400; // FAR up the cusp (grows like ln u) — spherical wraps fully, no top edge
 const U_WINDOW: [number, number] = [U_FLOOR, U_REQ];
-const TWO_PI = 2 * Math.PI;
-const WHITE = new THREE.Color(0xffffff);
 
 // How to draw the middle meridian slice:
 //   'transition' — geodesic-polar embedding about the origin (2d-transition style): a
@@ -87,16 +86,9 @@ document.body.appendChild(chart.toggleEl);
 const label = document.createElement('div');
 label.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:10;font:600 15px ui-monospace,monospace;color:#2c2c2c;opacity:.75';
 document.body.appendChild(label);
-const fmt = (k: number): string => `${k >= 0 ? '+' : '−'}${Math.abs(k).toFixed(2)}`;
 
 // ---- colour morph (blue → green → red) --------------------------------------
-const cEuc = new THREE.Color(FAMILIES.euclidean.axis);
-const cHyp = new THREE.Color(FAMILIES.hyperbolic.axis);
-const cSph = new THREE.Color(FAMILIES.spherical.axis);
-function morphColor(k: number): THREE.Color {
-  const c = cEuc.clone();
-  return k < 0 ? c.lerp(cHyp, Math.min(1, -k / K0)) : c.lerp(cSph, Math.min(1, k / K_HI));
-}
+const morphColor = (k: number): THREE.Color => sharedMorphColor(k, K0, K_HI);
 
 // ---- MIDDLE: the morphing quadric slice -------------------------------------
 // Oriented so the k=0 plane stands vertical facing the camera, axis vertical; the
@@ -125,7 +117,7 @@ sliceStage.add(sliceProfMesh);
 const sliceAxisMat = new THREE.MeshPhysicalMaterial({ color: PALETTE.ink, roughness: 0.4 });
 const sliceAxisMesh = new THREE.Mesh(new THREE.BufferGeometry(), sliceAxisMat);
 sliceStage.add(sliceAxisMesh);
-const sliceBallMat = new THREE.MeshPhysicalMaterial({ color: RED, roughness: 0.3, clearcoat: 1 });
+const sliceBallMat = new THREE.MeshPhysicalMaterial({ color: RIM_RED, roughness: 0.3, clearcoat: 1 });
 const sliceBall = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), sliceBallMat);
 sliceStage.add(sliceBall);
 
@@ -461,20 +453,10 @@ const surfMesh = new THREE.Mesh(new THREE.BufferGeometry(), surfMat);
 revStage.add(surfMesh);
 const axisMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial({ color: PALETTE.ink, roughness: 0.4 }));
 revStage.add(axisMesh);
-const rimMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial({ color: RED, roughness: 0.35, clearcoat: 1 }));
+const rimMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial({ color: RIM_RED, roughness: 0.35, clearcoat: 1 }));
 revStage.add(rimMesh);
 const bMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshBasicMaterial({ color: PALETTE.slate, transparent: true, opacity: 0.06, side: THREE.BackSide }));
 revStage.add(bMesh);
-
-// Does the pseudosphere embed at this u? (circumradius in range + meridian spacelike)
-function embeds(G: SpaceForm3, u: number): boolean {
-  const r = G.radiusForCircum(1 / u);
-  if (!Number.isFinite(r)) return false;
-  const e = 1e-6 * Math.max(1, u);
-  const rp = (G.radiusForCircum(1 / (u + e)) - G.radiusForCircum(1 / (u - e))) / (2 * e);
-  const a = 1 / u;
-  return a * a - rp * rp >= -1e-9;
-}
 
 function rebuild(k: number): void {
   const G3 = new SpaceForm3(k);
@@ -489,7 +471,7 @@ function rebuild(k: number): void {
     chart.setGeometry({ domain: null, uWindow: U_WINDOW, color: accent, rimReal: false });
     surfMesh.visible = axisMesh.visible = rimMesh.visible = bMesh.visible = false;
     sliceMesh.visible = sliceProfMesh.visible = sliceAxisMesh.visible = sliceBall.visible = false;
-    label.textContent = `k = ${fmt(k)}  ·  does not embed`;
+    label.textContent = `k = ${fmtK(k)}  ·  does not embed`;
     return;
   }
   surfMesh.visible = axisMesh.visible = true;
@@ -500,8 +482,8 @@ function rebuild(k: number): void {
   if (rimReal) {
     const du = (U_REQ - U_FLOOR) / 1500;
     let lo = uMin - du, hi = uMin;
-    if (!embeds(G3, lo) && embeds(G3, hi)) {
-      for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (embeds(G3, m)) hi = m; else lo = m; }
+    if (!pseudosphereEmbeds(G3, lo) && pseudosphereEmbeds(G3, hi)) {
+      for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (pseudosphereEmbeds(G3, m)) hi = m; else lo = m; }
       uMin = hi;
     }
   }
@@ -524,24 +506,9 @@ function rebuild(k: number): void {
       : projectRevolutionBall(G3.apply(offset, cyl.point(r, th, hh)), k).sub(A0).multiplyScalar(figScale);
 
   // The swept surface (log-spaced in u).
-  const pos: number[] = []; const par: number[] = [];
-  for (let i = 0; i <= NU; i++) {
-    const fu = i / NU; const u = uOf(fu);
-    const r = prof.r(u), hh = prof.h(u) + dLess;
-    for (let j = 0; j <= NV; j++) {
-      const th = (TWO_PI * j) / NV; const y = place(r, th, hh);
-      pos.push(y.x, y.y, y.z); par.push(fu, th);
-    }
-  }
-  const idx: number[] = []; const stride = NV + 1;
-  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
-    const a = i * stride + j, b = (i + 1) * stride + j, c = i * stride + j + 1, d = (i + 1) * stride + j + 1;
-    idx.push(a, b, d, a, d, c);
-  }
-  const g = surfMesh.geometry;
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('param', new THREE.Float32BufferAttribute(par, 2));
-  g.setIndex(idx); g.computeVertexNormals();
+  buildRevolutionMesh(surfMesh.geometry, NU + 1, NV,
+    (i, th) => { const u = uOf(i / NU); return place(prof.r(u), th, prof.h(u) + dLess); },
+    (i, th) => [i / NU, th]);
   surfMat.color.copy(morphColor(k)).lerp(WHITE, 0.62);
 
   // The revolution axis: a full circle for k>0, a segment for k≤0.
@@ -569,7 +536,7 @@ function rebuild(k: number): void {
   // The middle slice (uses the same profile).
   rebuildSlice(k, prof, surface.uMin, surface.uMax, rimReal);
 
-  label.textContent = `k = ${fmt(k)}`;
+  label.textContent = `k = ${fmtK(k)}`;
 }
 
 app.addAnimateCallback((t) => {

@@ -10,6 +10,7 @@
 //   npm run talk pseudosphere-snail
 
 import * as THREE from 'three';
+import { smootherstep as smoother } from '../_shared/easing';
 import { Vector3 } from 'three';
 import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
 import { projectRevolutionBall } from '../_shared/revolutionBall';
@@ -17,7 +18,7 @@ import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
 import { makeGridMaterial } from '../_shared/gridMaterial';
-import { createTalkApp, PALETTE, FAMILIES } from '../_shared/theme';
+import { createTalkApp, PALETTE, FAMILIES, RIM_RED, WHITE } from '../_shared/theme';
 
 const { app } = createTalkApp({ cameraDistance: 5 });
 app.camera.position.set(1.5, 0.95, 2.3);
@@ -32,7 +33,6 @@ const U_FLOOR = 0.3;
 const U_MAX = 2000; // VERY far up the cusp (h ~ ln u) → ~1.7 wraps into the coil
 const NU = 520; // samples along the (log-spaced) profile — high, to resolve the tight coil
 const NV = 56; // …around the revolution
-const RED = 0xd83b30;
 const figScale = 1 / Math.sqrt(1 + K); // overall size (matches pseudosphere-flow's spherical branch)
 
 // Stand the axis (great circle) up and tilt into a three-quarter view.
@@ -73,26 +73,15 @@ stage.add(tipMesh);
 
 // A bold RED ring on the big flared end (u = uMin) — where the parameterization stops.
 // The wide rim is fixed (k is fixed), so this is drawn once.
-const rimMat = new THREE.MeshPhysicalMaterial({ color: RED, roughness: 0.35, clearcoat: 1 });
+const rimMat = new THREE.MeshPhysicalMaterial({ color: RIM_RED, roughness: 0.35, clearcoat: 1 });
 const rimPts: Vector3[] = []; const rimRad: number[] = [];
 { const rR = prof.r(surface.uMin), hR = prof.h(surface.uMin) + dLess;
   for (let j = 0; j <= NV; j++) { rimPts.push(place(rR, (2 * Math.PI * j) / NV, hR)); rimRad.push(0.026); } }
 const rimMesh = new THREE.Mesh(buildTubeGeometry(rimPts, rimRad, 12), rimMat);
 stage.add(rimMesh);
 
-// The revolution axis — the whole great circle, faint, for reference.
-const axisMat = new THREE.MeshBasicMaterial({ color: PALETTE.ink, transparent: true, opacity: 0.22 });
-const axisPts: Vector3[] = []; const axisRad: number[] = [];
-const period = (2 * Math.PI) / Math.sqrt(K);
-for (let i = 0; i <= 240; i++) { axisPts.push(place(0, 0, (period * i) / 240)); axisRad.push(0.008); }
-const axisMesh = new THREE.Mesh(buildTubeGeometry(axisPts, axisRad, 8), axisMat);
-axisMesh.visible = false; // TMP: rotation axis hidden
-stage.add(axisMesh);
-
-const WHITE = new THREE.Color(0xffffff);
 surfMat.color.copy(new THREE.Color(FAMILIES.spherical.surface)).lerp(WHITE, 0.25);
 
-const smoother = (x: number): number => x * x * x * (x * (x * 6 - 15) + 10);
 
 // Reveal the surface for u ∈ [uMin, uVis], where uVis = exp(lerp(lnLo, lnHi, frac)).
 function reveal(frac: number): void {

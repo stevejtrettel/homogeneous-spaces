@@ -11,7 +11,7 @@
 //   npm run talk pseudosphere-products
 
 import * as THREE from 'three';
-import { createTalkApp, FAMILIES, PALETTE, type RevolutionColors } from '../_shared/theme';
+import { createTalkApp, FAMILIES, PALETTE, RIM_RED, TWO_PI, type RevolutionColors } from '../_shared/theme';
 import { Panel } from '../_shared/panel';
 import { buildRevolution } from '../_shared/revolution';
 import { createPicker } from '../_shared/picker';
@@ -26,8 +26,6 @@ import { embeddableDomain, rotationalProfile } from '../../src/geometry/revoluti
 import { cylindrical } from '../../src/geometry/surfaces';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 
-const TWO_PI = 2 * Math.PI;
-const RED = 0xd83b30; // the hard-edge / rim colour
 // Ask for the surface over a wide u-window. The low floor only bites in H²×R (which
 // embeds the whole pseudosphere), pushing its flared end out toward ∂H²; E³/S²×R keep
 // their own real rims (u=1, u=√2), well above this floor.
@@ -157,7 +155,7 @@ function build(id: string): void {
     const rRim = prof.r(surface.uMin);
     const hRim = prof.h(surface.uMin);
     rimGeo = new GeoCurve<any>((t: number) => cyl.point(rRim, TWO_PI * t, hRim), 0, 1e-3);
-    rimCircle = panel.curve(rimGeo, { color: RED, width: 0.04 });
+    rimCircle = panel.curve(rimGeo, { color: RIM_RED, width: 0.04 });
   }
 
   // Reveal the whole surface to frame the camera to it, then collapse for the sweep.

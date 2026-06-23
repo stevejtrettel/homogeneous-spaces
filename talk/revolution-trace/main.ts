@@ -9,13 +9,14 @@
 //   npm run talk revolution-trace
 
 import * as THREE from 'three';
+import { smoothstep as smooth, clamp01 } from '../_shared/easing';
 import { Vector4 } from 'three';
 import { Hyperbolic3 } from '../../src/geometry/Hyperbolic3';
 import { PoincareBall } from '../../src/models/hyperbolic/PoincareBall';
 import { GeoCurve } from '../../src/primitives/GeoCurve';
 import { GeoSurface } from '../../src/primitives/GeoSurface';
 import { cylindrical, axisRotation, surfaceOfRevolution } from '../../src/geometry/surfaces';
-import { createTalkApp, FAMILIES, PALETTE, mixHex } from '../_shared/theme';
+import { createTalkApp, FAMILIES, PALETTE, mixHex, TWO_PI } from '../_shared/theme';
 import { Panel } from '../_shared/panel';
 import { makeGridMaterial } from '../_shared/gridMaterial';
 
@@ -27,7 +28,6 @@ app.controls.update();
 const geom = new Hyperbolic3(-1);
 const cyl = cylindrical(geom);
 const fam = FAMILIES.hyperbolic;
-const TWO_PI = 2 * Math.PI;
 
 const H = 1.3; // along-axis extent of the profile: h ∈ [-H, H]
 const RPLANE = 3.0; // the half-plane reaches ~to the ball boundary (a FULL half-plane)
@@ -123,8 +123,6 @@ const surface = panel.surface(swept, {
 });
 
 // ---- staged timeline -------------------------------------------------------
-const smooth = (x: number) => x * x * (3 - 2 * x);
-const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const HOLD0 = 0.8; // show the axis + half-plane
 const TRACE = 2.6; // trace the profile curve
 const HOLD1 = 0.6; // pause on the completed profile

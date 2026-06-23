@@ -15,7 +15,8 @@ import { Vector3 } from 'three';
 import { SpaceForm2 } from '../../src/geometry/SpaceForm2';
 import { SpaceFormDisk } from '../../src/models/SpaceFormDisk';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { createTalkApp, PALETTE, FAMILIES } from '../_shared/theme';
+import { createTalkApp, PALETTE, FAMILIES, WHITE, morphColor as sharedMorphColor } from '../_shared/theme';
+import { fmtK, createLabel } from '../_shared/ui';
 
 const { app } = createTalkApp({ cameraDistance: 5 });
 app.camera.position.set(0, 0, 5.2);
@@ -23,7 +24,6 @@ app.controls.target.set(0, 0, 0);
 app.controls.update();
 
 const K0 = 1.2; // curvature sweeps within [−K0, K0]
-const WHITE = new THREE.Color(0xffffff);
 
 // ---- the SHADED domain -----------------------------------------------------
 // A flat mesh covering the view; the fragment shader inverts the conformal radius
@@ -90,18 +90,10 @@ const triMesh = new THREE.Mesh(new THREE.BufferGeometry(), triMat);
 app.scene.add(triMesh);
 
 // k readout (the only text).
-const label = document.createElement('div');
-label.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:10;font:600 15px ui-monospace,monospace;color:#2c2c2c;opacity:.75';
-document.body.appendChild(label);
+const label = createLabel('top', 0.75);
 
 // Colour morph: blue (hyperbolic) → green (Euclidean) → red (spherical).
-const cEuc = new THREE.Color(FAMILIES.euclidean.axis);
-const cHyp = new THREE.Color(FAMILIES.hyperbolic.axis);
-const cSph = new THREE.Color(FAMILIES.spherical.axis);
-function morphColor(k: number): THREE.Color {
-  const c = cEuc.clone();
-  return k < 0 ? c.lerp(cHyp, Math.min(1, -k / K0)) : c.lerp(cSph, Math.min(1, k / K0));
-}
+const morphColor = (k: number): THREE.Color => sharedMorphColor(k, K0, K0);
 
 const MS = 48; // samples per triangle edge
 const R = 0.92; // triangle circumradius (intrinsic)
@@ -128,7 +120,7 @@ function rebuild(k: number): void {
   triMesh.geometry = buildTubeGeometry(pts, radii, 10);
   triMat.color.copy(morphColor(k));
 
-  label.textContent = `k = ${k >= 0 ? '+' : '−'}${Math.abs(k).toFixed(2)}`;
+  label.textContent = `k = ${fmtK(k)}`;
 }
 
 app.addAnimateCallback((t) => {

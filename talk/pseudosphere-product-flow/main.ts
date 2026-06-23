@@ -21,8 +21,9 @@ import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
 import { makeGridMaterial } from '../_shared/gridMaterial';
-import { createTalkApp, PALETTE, FAMILIES } from '../_shared/theme';
+import { createTalkApp, PALETTE, FAMILIES, morphColor as sharedMorphColor, RIM_RED, WHITE } from '../_shared/theme';
 import { createDomainView } from '../_shared/domainView';
+import { buildRevolutionMesh, pseudosphereEmbeds } from '../_shared/revolutionFlow';
 
 const { app } = createTalkApp({ cameraDistance: 6 });
 app.camera.position.set(0, 0, 6.6);
@@ -37,7 +38,6 @@ const U_WINDOW: [number, number] = [U_FLOOR, U_REQ];
 const NU = 240; // surface resolution along the (log-spaced) profile
 const NV = 64; // …and around
 const FIBER = 1.0; // the R fibre, rendered isometrically (height = h)
-const WHITE = new THREE.Color(0xffffff);
 
 // Stand the figure in view and shift it left so the curving cusp clears the chart.
 const stage = new THREE.Group();
@@ -61,7 +61,7 @@ stage.add(surfMesh);
 const axisMat = new THREE.MeshPhysicalMaterial({ color: PALETTE.ink, roughness: 0.4 });
 const axisMesh = new THREE.Mesh(new THREE.BufferGeometry(), axisMat);
 stage.add(axisMesh);
-const rimMat = new THREE.MeshPhysicalMaterial({ color: 0xd83b30, roughness: 0.35, clearcoat: 1 });
+const rimMat = new THREE.MeshPhysicalMaterial({ color: RIM_RED, roughness: 0.35, clearcoat: 1 });
 const rimMesh = new THREE.Mesh(new THREE.BufferGeometry(), rimMat);
 stage.add(rimMesh);
 const bMat = new THREE.MeshBasicMaterial({ color: PALETTE.slate, transparent: true, opacity: 0.06, side: THREE.BackSide });
@@ -82,23 +82,11 @@ const label = document.createElement('div');
 label.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:10;font:600 15px ui-monospace,monospace;color:#2c2c2c;opacity:.75';
 document.body.appendChild(label);
 
-const cEuc = new THREE.Color(FAMILIES.euclidean.axis);
-const cHyp = new THREE.Color(FAMILIES.hyperbolic.axis);
-const cSph = new THREE.Color(FAMILIES.spherical.axis);
-function morphColor(k: number): THREE.Color {
-  const c = cEuc.clone();
-  return k < 0 ? c.lerp(cHyp, Math.min(1, -k / K0)) : c.lerp(cSph, Math.min(1, k / K_HI));
-}
+const morphColor = (k: number): THREE.Color => sharedMorphColor(k, K0, K_HI);
 
 // Does the pseudosphere (a=b=1/u) embed at this u? circumradius in range AND the
 // meridian stays spacelike (r'² ≤ a²). Used to refine the rim continuously in k.
-function embeds(G: SpaceForm2xR, u: number): boolean {
-  const r = G.radiusForCircum(1 / u);
-  if (!Number.isFinite(r)) return false;
-  const e = 1e-6 * Math.max(1, u);
-  const rp = (G.radiusForCircum(1 / (u + e)) - G.radiusForCircum(1 / (u - e))) / (2 * e);
-  return 1 / (u * u) - rp * rp >= -1e-9; // a = 1/u, V ≡ 1
-}
+const embeds = (G: SpaceForm2xR, u: number): boolean => pseudosphereEmbeds(G, u);
 
 let lastChartK = NaN;
 
@@ -145,30 +133,9 @@ function rebuild(k: number): void {
   stage.position.set(-0.8, (-fit * FIBER * (hLo + hHi)) / 2, 0); // centre the figure vertically
 
   // Swept surface, log-spaced in u (dense at the rim, sparse up the cusp).
-  const pos: number[] = [];
-  const par: number[] = [];
-  for (let i = 0; i <= NU; i++) {
-    const fu = i / NU;
-    const u = Math.exp(lnLo + fu * (lnHi - lnLo));
-    const r = prof.r(u), h = prof.h(u);
-    for (let j = 0; j <= NV; j++) {
-      const th = (2 * Math.PI * j) / NV;
-      const y = place(r, th, h);
-      pos.push(y.x, y.y, y.z);
-      par.push(fu, th);
-    }
-  }
-  const idx: number[] = [];
-  const stride = NV + 1;
-  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
-    const a = i * stride + j, b = (i + 1) * stride + j, c = i * stride + j + 1, d = (i + 1) * stride + j + 1;
-    idx.push(a, b, d, a, d, c);
-  }
-  const g = surfMesh.geometry;
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('param', new THREE.Float32BufferAttribute(par, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
+  buildRevolutionMesh(surfMesh.geometry, NU + 1, NV,
+    (i, th) => { const u = Math.exp(lnLo + (i / NU) * (lnHi - lnLo)); return place(prof.r(u), th, prof.h(u)); },
+    (i, th) => [i / NU, th]);
   surfMat.color.copy(morphColor(k)).lerp(WHITE, 0.62);
 
   // The vertical axis (the R fibre, r = 0), spanning the surface a little past each end.

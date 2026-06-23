@@ -15,7 +15,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
 import { SpaceFormBall3 } from '../../src/models/SpaceFormBall3';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { createTalkApp, PALETTE, FAMILIES } from '../_shared/theme';
+import { createTalkApp, PALETTE, FAMILIES, WHITE, morphColor as sharedMorphColor } from '../_shared/theme';
+import { fmtK, createLabel } from '../_shared/ui';
 
 const { app } = createTalkApp({ cameraDistance: 4 });
 app.camera.position.set(2.6, 1.9, 3.0);
@@ -23,7 +24,6 @@ app.controls.target.set(0, 0, 0);
 app.controls.update();
 
 const K0 = 1.2;
-const WHITE = new THREE.Color(0xffffff);
 
 // A regular tetrahedron: four spatial directions, six geodesic edges.
 const DIRS = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map((d) => {
@@ -75,17 +75,9 @@ const bMat = new THREE.MeshBasicMaterial({ color: PALETTE.slate, transparent: tr
 const bMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), bMat);
 app.scene.add(bMesh);
 
-const label = document.createElement('div');
-label.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:10;font:600 15px ui-monospace,monospace;color:#2c2c2c;opacity:.75';
-document.body.appendChild(label);
+const label = createLabel('top', 0.75);
 
-const cEuc = new THREE.Color(FAMILIES.euclidean.axis);
-const cHyp = new THREE.Color(FAMILIES.hyperbolic.axis);
-const cSph = new THREE.Color(FAMILIES.spherical.axis);
-function morphColor(k: number): THREE.Color {
-  const c = cEuc.clone();
-  return k < 0 ? c.lerp(cHyp, Math.min(1, -k / K0)) : c.lerp(cSph, Math.min(1, k / K0));
-}
+const morphColor = (k: number): THREE.Color => sharedMorphColor(k, K0, K0);
 
 // The conformal (render) radius of a geodesic sphere of intrinsic radius r₀.
 function rhoOf(k: number, r0: number): number {
@@ -119,7 +111,7 @@ function rebuild(k: number): void {
   bMesh.visible = k < 0;
   if (k < 0) bMesh.scale.setScalar(2 / Math.sqrt(-k));
 
-  label.textContent = `k = ${k >= 0 ? '+' : '−'}${Math.abs(k).toFixed(2)}`;
+  label.textContent = `k = ${fmtK(k)}`;
 }
 
 app.addAnimateCallback((t) => {
