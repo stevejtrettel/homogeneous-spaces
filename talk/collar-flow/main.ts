@@ -203,34 +203,15 @@ revStage.add(rim1Mesh, rim2Mesh, coreMesh);
 const bMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshBasicMaterial({ color: PALETTE.slate, transparent: true, opacity: 0.06, side: THREE.BackSide }));
 revStage.add(bMesh);
 
-// Does the collar embed at this u in SpaceForm3(k)? (circumradius in range + meridian spacelike)
-function embeds(G: SpaceForm3, u: number): boolean {
-  const b = (uu: number): number => WAIST * Math.cosh(uu);
-  const r = G.radiusForCircum(b(u));
-  if (!Number.isFinite(r)) return false;
-  const e = 1e-6 * Math.max(1, Math.abs(u));
-  const rp = (G.radiusForCircum(b(u + e)) - G.radiusForCircum(b(u - e))) / (2 * e);
-  return 1 - rp * rp >= -1e-9;
-}
-
 // The symmetric embeddable band + centered profile of the collar in SpaceForm3(k).
 function profileData(G3: SpaceForm3): { prof: Prof; uMin: number; uMax: number; Rrim: number; rWaist: number; hHi: number; rimReal: boolean } | null {
   const requested = collar(WAIST, U_REQ);
   const dom = embeddableDomain(requested, G3, { samples: 1500 });
   if (!dom) return null;
+  // embeddableDomain refines the rim to sub-sample precision (continuous in k); for
+  // k ≤ −1 the whole collar embeds, so just cap the display extent.
   const rimReal = dom.uMax < U_REQ - 0.05;
-  let uMax: number;
-  if (rimReal) {
-    // Refine the rim by bisection so it moves continuously with k (the scan grid steps it).
-    const du = (2 * U_REQ) / 1500;
-    let lo = dom.uMax, hi = dom.uMax + du;
-    if (embeds(G3, lo) && !embeds(G3, hi)) {
-      for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (embeds(G3, m)) lo = m; else hi = m; }
-    }
-    uMax = lo;
-  } else {
-    uMax = Math.min(dom.uMax, U_FLARE); // k ≤ −1: the whole collar embeds; just cap the display
-  }
+  const uMax = rimReal ? dom.uMax : Math.min(dom.uMax, U_FLARE);
   const uMin = -uMax; // symmetric about the core geodesic
   const surface = { ...requested, uMin, uMax };
   const raw = rotationalProfile(surface, G3, { samples: 3000 });

@@ -74,17 +74,9 @@ function makeProfile(k: number): Profile | null {
   const cyl = G.cylindrical();
   const dom = embeddableDomain(pseudosphere(U_FLOOR, U_REQ), G, { samples: 1500 });
   if (!dom) return null;
-  const drawable = (u: number): boolean => {
-    if (u < 1 / S_MAX) return false;
-    const a = 1 / u, r = G.radiusForCircum(a);
-    if (!Number.isFinite(r)) return false;
-    const e = 1e-6 * Math.max(1, u);
-    const rp = (G.radiusForCircum(1 / (u + e)) - G.radiusForCircum(1 / (u - e))) / (2 * e);
-    return rp * rp - a * a >= -1e-9;
-  };
-  const uSeed = dom.uMax - 0.1 * (dom.uMax - dom.uMin);
-  const bound = (inside: number, outside: number): number => { if (drawable(outside)) return outside; let a = inside, b = outside; for (let it = 0; it < 44; it++) { const m = (a + b) / 2; if (drawable(m)) a = m; else b = m; } return a; };
-  const uHi = bound(uSeed, dom.uMax * 1.5), uLo = Math.max(1 / S_MAX, bound(uSeed, dom.uMin * 0.5));
+  // embeddableDomain gives the true spacelike strip (refined rim); the render clip
+  // s = 1/u ≤ S_MAX bounds the lower edge (u ≥ 1/S_MAX).
+  const uHi = dom.uMax, uLo = Math.max(1 / S_MAX, dom.uMin);
   if (uHi <= uLo * 1.001) return null;
   const surf = { ...pseudosphere(U_FLOOR, U_REQ), uMin: uLo, uMax: uHi };
   const prof = rotationalProfile(surf, G, { samples: 4000 });

@@ -112,23 +112,6 @@ stage.add(bMesh);
 
 type Prof = Pick<RevolutionProfile, 'r' | 'h'>;
 
-// Does the funnel embed at radius u in SpaceForm3(k)? (circumradius in range + meridian spacelike)
-function embeds(G: SpaceForm3, u: number): boolean {
-  const rho = (uu: number): number => uu / Math.sqrt(1 - 2 * M / uu);
-  const r = G.radiusForCircum(rho(u));
-  if (!Number.isFinite(r)) return false;
-  const e = 1e-6 * Math.max(M, u);
-  const rp = (G.radiusForCircum(rho(u + e)) - G.radiusForCircum(rho(u - e))) / (2 * e);
-  const a = 1 / (1 - 2 * M / u);
-  return a * a - rp * rp >= -1e-9;
-}
-// Bisect the embed/no-embed boundary in [a,b] (embeds(a) ≠ embeds(b)).
-function edge(G: SpaceForm3, a: number, b: number): number {
-  let lo = a, hi = b; const eLo = embeds(G, lo);
-  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (embeds(G, m) === eLo) lo = m; else hi = m; }
-  return (lo + hi) / 2;
-}
-
 interface PData { prof: Prof; uMin: number; uMax: number; rLip: number; rTop: number; hLip: number; hTop: number; lowerRim: boolean; upperRim: boolean; }
 function profileData(G3: SpaceForm3): PData | null {
   const dom = embeddableDomain(opticalSurface(), G3, { samples: 2000 });
@@ -136,9 +119,9 @@ function profileData(G3: SpaceForm3): PData | null {
   const du = (R_MAX - R_FLOOR) / 2000;
   const lowerRim = dom.uMin > R_FLOOR + 1.5 * du; // a real lip vs a complete throat (capped at the floor)
   const upperRim = dom.uMax < R_MAX - 1.5 * du;   // a real upper rim (k>0) vs an open top
-  // Refine the moving edges so they slide continuously with k.
-  const uMin = lowerRim ? edge(G3, dom.uMin - du, dom.uMin + du) : R_FLOOR;
-  const uMax = upperRim ? edge(G3, dom.uMax - du, dom.uMax + du) : R_MAX;
+  // embeddableDomain refines its bounds to sub-sample precision (continuous in k).
+  const uMin = dom.uMin;
+  const uMax = dom.uMax;
   const surface = { ...opticalSurface(), uMin, uMax };
   const raw = rotationalProfile(surface, G3, { samples: 3000 });
   const hMid = raw.h(uMax) / 2; // center the funnel vertically (h(uMin)=0)
