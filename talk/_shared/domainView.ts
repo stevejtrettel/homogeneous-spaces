@@ -15,19 +15,7 @@
 //
 // θ is the horizontal/sweep coordinate in both, so the left-hand sweep fills it in step.
 
-const NS = 'http://www.w3.org/2000/svg';
-const PAGE = '#f7f5f0'; // theme BACKGROUND
-const INK = '#2c2c2c';
-const RED = '#d83b30'; // the hard-edge / rim colour
-
-const hex = (c: number): string => '#' + (c & 0xffffff).toString(16).padStart(6, '0');
-
-function svg(tag: string, attrs: Record<string, string | number>, parent?: Element): SVGElement {
-  const e = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-  if (parent) parent.appendChild(e);
-  return e;
-}
+import { hex, svg, poly, createModeToggle, INK, RED } from './svgChart';
 
 const TWO_PI = 2 * Math.PI;
 const PI = Math.PI;
@@ -69,7 +57,6 @@ export function createDomainView(
   const PAD = { l: 20, r: 20, t: 24, b: 24 };
   const plotW = W - PAD.l - PAD.r;
   const plotH = H - PAD.t - PAD.b;
-  const FADE = 0.26 * plotH; // UHP dissolve height (cusp / boundary)
 
   const card = document.createElement('div');
   card.style.cssText = [
@@ -80,33 +67,14 @@ export function createDomainView(
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', style: 'display:block' }) as SVGSVGElement;
   card.appendChild(root);
 
-  const defs = svg('defs', {}, root);
-  const gTop = svg('linearGradient', { id: 'dvFadeTop', gradientUnits: 'userSpaceOnUse', x1: 0, y1: PAD.t, x2: 0, y2: PAD.t + FADE }, defs);
-  svg('stop', { offset: 0, 'stop-color': PAGE, 'stop-opacity': 1 }, gTop);
-  svg('stop', { offset: 1, 'stop-color': PAGE, 'stop-opacity': 0 }, gTop);
-  const gBot = svg('linearGradient', { id: 'dvFadeBot', gradientUnits: 'userSpaceOnUse', x1: 0, y1: H - PAD.b - FADE, x2: 0, y2: H - PAD.b }, defs);
-  svg('stop', { offset: 0, 'stop-color': PAGE, 'stop-opacity': 0 }, gBot);
-  svg('stop', { offset: 1, 'stop-color': PAGE, 'stop-opacity': 1 }, gBot);
-
   const gStatic = svg('g', {}, root);
   const gDynamic = svg('g', {}, root);
-  const gFade = svg('g', {}, root);
-
-  // The toggle (the only text), returned for the caller to place.
-  const toggleEl = document.createElement('div');
-  toggleEl.style.cssText = [
-    'position:fixed', 'top:18px', 'right:18px', 'z-index:10', 'display:flex', 'gap:2px',
-    'background:rgba(44,44,44,.06)', 'border-radius:999px', 'padding:2px',
-    'font:600 11px/1 ui-sans-serif,system-ui,-apple-system,sans-serif',
-  ].join(';');
 
   let data: DomainGeometry | null = null;
   let mode: DomainModel = initial;
   let lastTheta = 0;
   const noop = (_t: number): void => {};
   let sweepUpdate: (theta: number) => void = noop;
-
-  const poly = (pts: Array<[number, number]>): string => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join(' ');
 
   // ---- upper half-plane -----------------------------------------------------
   function drawUHP(g: DomainGeometry): void {
@@ -137,7 +105,6 @@ export function createDomainView(
       const sweepLine = svg('line', { x1: xL, y1: yBandTop, x2: xL, y2: yBandBot, stroke: col, 'stroke-width': 2 }, gDynamic);
       sweepUpdate = (theta): void => { const x = X(Math.max(0, Math.min(TWO_PI, theta))); sweepRect.setAttribute('width', String(x - xL)); sweepLine.setAttribute('x1', String(x)); sweepLine.setAttribute('x2', String(x)); };
     }
-    gFade.style.display = '';
   }
 
   // ---- Poincaré disk: w = i·(z−i)/(z+i), z = θ' + i·u, θ' = θ−π ∈ [−π,π] -----
@@ -190,7 +157,6 @@ export function createDomainView(
       const sweepLine = svg('path', { d: '', fill: 'none', stroke: col, 'stroke-width': 2 }, gDynamic);
       sweepUpdate = (theta): void => { const t = Math.max(1e-3, Math.min(TWO_PI, theta)); sweepPath.setAttribute('d', wedge(uLo, -PI, -PI + t, uTop)); sweepLine.setAttribute('d', poly(geodesic(-PI + t, uLo, uTop, 36))); };
     }
-    gFade.style.display = 'none';
   }
 
   function render(): void {
@@ -202,27 +168,15 @@ export function createDomainView(
     sweepUpdate(lastTheta);
   }
 
-  const tabs: Record<DomainModel, HTMLButtonElement> = {} as any;
-  const paintTabs = (): void => {
-    (['uhp', 'disk'] as DomainModel[]).forEach((m) => {
-      const on = m === mode;
-      tabs[m].style.background = on ? '#fff' : 'transparent';
-      tabs[m].style.color = on ? INK : '#2c2c2c80';
-      tabs[m].style.boxShadow = on ? '0 1px 3px rgba(44,44,44,.14)' : 'none';
-    });
-  };
-  (['uhp', 'disk'] as DomainModel[]).forEach((m) => {
-    const b = document.createElement('button');
-    b.textContent = m === 'uhp' ? 'UHP' : 'Disk';
-    b.style.cssText = 'border:0;cursor:pointer;padding:5px 12px;border-radius:999px;font:inherit;background:transparent;transition:background .15s,color .15s';
-    b.onclick = (): void => { if (mode === m) return; mode = m; paintTabs(); render(); };
-    tabs[m] = b; toggleEl.appendChild(b);
-  });
-  paintTabs();
+  const toggle = createModeToggle<DomainModel>(
+    [{ id: 'uhp', label: 'UHP' }, { id: 'disk', label: 'Disk' }],
+    initial,
+    (m) => { mode = m; render(); },
+  );
 
   return {
     el: card,
-    toggleEl,
+    toggleEl: toggle.el,
     setGeometry(g: DomainGeometry): void { data = g; render(); },
     setSweep(theta: number): void { lastTheta = theta; sweepUpdate(theta); },
   };

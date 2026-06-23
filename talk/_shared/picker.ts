@@ -10,6 +10,8 @@
 //   );
 //   document.body.appendChild(picker.el);
 
+import { hex } from './svgChart';
+
 export interface PickerItem {
   id: string;
   label: string;
@@ -21,8 +23,6 @@ export interface Picker {
   /** Set the active item without firing onChange. */
   select(id: string): void;
 }
-
-const hex = (c: number): string => '#' + (c & 0xffffff).toString(16).padStart(6, '0');
 
 export function createPicker(items: PickerItem[], onChange: (id: string) => void, initial?: string): Picker {
   const el = document.createElement('div');

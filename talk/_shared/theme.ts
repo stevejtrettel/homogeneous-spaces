@@ -44,6 +44,13 @@ export type PaletteColor = keyof typeof PALETTE;
 /** Ordered hue ring (no neutrals) — handy for cycling through colours. */
 export const HUES: PaletteColor[] = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple'];
 
+// --- shared scalar constants (re-declared ad hoc across many demos) -----------
+/** The bright "hard rim / cutoff" red used for embedding edges (distinct from PALETTE.red). */
+export const RIM_RED = 0xd83b30;
+/** Pure white, as a reusable THREE.Color for lightening surface tints. */
+export const WHITE = new THREE.Color(0xffffff);
+export const TWO_PI = 2 * Math.PI;
+
 /**
  * The colour roles for a revolution demo (axis + rotating plane + profile curve
  * + swept surface), as one per-geometry "family": the axis carries the
@@ -76,6 +83,21 @@ export const FAMILIES: Record<'euclidean' | 'hyperbolic' | 'spherical', Revoluti
   hyperbolic: { axis: 0x4c72b0, plane: planeTint(0x4c72b0), curve: 0x2c4c80, surface: 0xd2ddf0 }, // blue
   spherical: { axis: 0xcb4f4a, plane: planeTint(0xcb4f4a), curve: 0x8c3430, surface: 0xf1d9d6 }, // red
 };
+
+// Curvature-family colours as THREE.Color, for the k-morph blend.
+const C_HYP = new THREE.Color(FAMILIES.hyperbolic.axis);
+const C_EUC = new THREE.Color(FAMILIES.euclidean.axis);
+const C_SPH = new THREE.Color(FAMILIES.spherical.axis);
+
+/**
+ * The standard curvature→colour blend shared by the flow demos: Euclidean/Minkowski hue
+ * at k=0, lerping toward hyperbolic/AdS as k<0 and spherical/dS as k>0. `kNeg`/`kPos` are
+ * the |k| at which the endpoint hue is reached (usually the demo's sweep amplitude K0).
+ */
+export function morphColor(k: number, kNeg = 1, kPos = kNeg): THREE.Color {
+  const c = C_EUC.clone();
+  return k < 0 ? c.lerp(C_HYP, Math.min(1, -k / kNeg)) : c.lerp(C_SPH, Math.min(1, k / kPos));
+}
 
 /** Default render styles, so curves/surfaces look consistent across demos. */
 export const STYLE = {
