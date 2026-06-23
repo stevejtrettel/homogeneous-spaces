@@ -11,20 +11,22 @@
 //   • GLOBAL (orbit radius out, global time up): the SAME surface crosses the horizon
 //     ring s=ρ and flares to de Sitter infinity. The "wall" was just the static chart.
 //
-// Colour splits at the horizon: blue inside the static patch (s<ρ), orange beyond it.
+// Colour splits at the horizon: yellow inside the static patch (s<ρ), orange beyond it.
 // Closed-form embedding from desitter-pseudosphere-embedding.md (eq 4.2).
 //
 //   npm run talk desitter-pseudosphere
 
 import * as THREE from 'three';
+import { smootherstep as smoother } from '../_shared/easing';
 import { Vector3, Vector4 } from 'three';
 import { DeSitter3 } from '../../src/geometry/DeSitter3';
 import { CylinderModel } from '../../src/models/CylinderModel';
 import { DeSitterGlobalCylinder } from '../../src/models/lorentzian/DeSitterGlobalCylinder';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
 import { makeGridMaterial } from '../_shared/gridMaterial';
-import { createTalkApp, PALETTE } from '../_shared/theme';
+import { createTalkApp, PALETTE, RIM_RED } from '../_shared/theme';
 import { createPicker } from '../_shared/picker';
+import { createDomainView } from '../_shared/domainView';
 import type { Model } from '../../src/models/types';
 
 const { app } = createTalkApp({ cameraDistance: 5 });
@@ -33,11 +35,14 @@ const ds3 = new DeSitter3(1);
 const RHO = ds3.rho; // = 1
 const SIGMA_STAR = 0.5 * Math.log(2); // the rim (turning circle), u = √2
 const SIG_GLOBAL_MIN = -1.5; // how far past the horizon to flare (s = e^{1.5} ≈ 4.5)
-const SIG_STATIC_MIN = 0.0015; // how close to the horizon the static funnel necks (h ~ −½ln σ, tall)
+const SIG_STATIC_MIN = 0.0004; // how close to the horizon the static funnel necks (smaller ⇒ taller)
 const NU = 200, NV = 72;
 const SPAN = SIGMA_STAR - SIG_GLOBAL_MIN;
+const STATIC_COL = 0xe8c020; // the static patch — a clear, strong yellow
+const UHP_WINDOW: [number, number] = [0.12, 2.0]; // u-range shown in the UHP domain card
+const uOfSig = (sig: number): number => Math.exp(sig); // orbit radius s=e^{-σ}, so u = 1/s = e^{σ}
 
-const staticModel = new CylinderModel<Vector4>(ds3, 0.9); // proper radius, static time ×0.9 (taller neck)
+const staticModel = new CylinderModel<Vector4>(ds3, 1.6); // proper radius, static time ×1.6 (tall funnel)
 const globalModel = new DeSitterGlobalCylinder(ds3, 1.4); // orbit radius, global time ×1.4
 
 // The dS₃ pseudosphere, closed-form spacelike embedding (desitter-pseudosphere-embedding.md eq 4.2).
@@ -71,14 +76,14 @@ function gridMat(base: number): any {
 }
 
 // Two region meshes (split at the horizon σ=0), the horizon cylinder, rim ring, axis.
-const staticMesh = new THREE.Mesh(new THREE.BufferGeometry(), gridMat(PALETTE.blue)); // s < ρ
+const staticMesh = new THREE.Mesh(new THREE.BufferGeometry(), gridMat(STATIC_COL)); // s < ρ
 stage.add(staticMesh);
 const beyondMesh = new THREE.Mesh(new THREE.BufferGeometry(), gridMat(PALETTE.orange)); // s > ρ
 stage.add(beyondMesh);
 const horMat = new THREE.MeshBasicMaterial({ color: PALETTE.yellow, transparent: true, opacity: 0.1, side: THREE.DoubleSide });
 const horMesh = new THREE.Mesh(new THREE.BufferGeometry(), horMat);
 stage.add(horMesh);
-const rimMat = new THREE.MeshPhysicalMaterial({ color: 0xd83b30, roughness: 0.35, clearcoat: 1 });
+const rimMat = new THREE.MeshPhysicalMaterial({ color: RIM_RED, roughness: 0.35, clearcoat: 1 });
 const rimMesh = new THREE.Mesh(new THREE.BufferGeometry(), rimMat);
 stage.add(rimMesh);
 const axisMat = new THREE.MeshBasicMaterial({ color: PALETTE.ink, transparent: true, opacity: 0.35 });
@@ -149,6 +154,8 @@ function buildStatics(): void {
   // The central observer's worldline (the axis, r = 0), faint and vertical.
   axisMesh.geometry.dispose();
   axisMesh.geometry = buildTubeGeometry([new Vector3(0, yMin - 0.3, 0), new Vector3(0, yMax + 0.3, 0)], [0.008, 0.008], 6);
+
+  setDomain(); // the covered u-band in the UHP card, for this chart
 }
 
 function frameCamera(): void {
@@ -166,10 +173,9 @@ function frameCamera(): void {
 }
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-const smoother = (x: number): number => x * x * x * (x * (x * 6 - 15) + 10);
 
 const chartPicker = createPicker(
-  [{ id: 'static', label: 'Static patch', color: PALETTE.blue }, { id: 'global', label: 'Global (crosses horizon)', color: PALETTE.orange }],
+  [{ id: 'static', label: 'Static patch', color: STATIC_COL }, { id: 'global', label: 'Global (crosses horizon)', color: PALETTE.orange }],
   (id) => { chart = id as typeof chart; reframe = true; },
   'global',
 );
@@ -181,6 +187,24 @@ const modePicker = createPicker(
 );
 modePicker.el.style.top = '62px'; // tuck below the chart picker
 document.body.appendChild(modePicker.el);
+
+// The covered region in the intrinsic UHP, next to the surface (like the pseudosphere
+// demo). Rim (turning circle) at the top u=√2; the band runs DOWN: the STATIC patch
+// stops at the horizon u=1 (a hard lower edge), GLOBAL runs past it toward dS infinity.
+const domView = createDomainView('uhp');
+domView.el.style.top = '50%'; domView.el.style.bottom = 'auto'; domView.el.style.transform = 'translateY(-50%)';
+domView.el.style.right = 'auto'; domView.el.style.left = '1.5vw'; domView.el.style.width = 'min(24vw, 300px)';
+document.body.appendChild(domView.el);
+document.body.appendChild(domView.toggleEl);
+function setDomain(): void {
+  const uMax = uOfSig(SIGMA_STAR); // the rim, u = √2
+  if (chart === 'static') {
+    domView.setGeometry({ domain: { uMin: uOfSig(SIG_STATIC_MIN), uMax }, uWindow: UHP_WINDOW, color: STATIC_COL, rimReal: true, rimAtTop: true, lowerEdgeReal: true });
+  } else {
+    domView.setGeometry({ domain: { uMin: uOfSig(SIG_GLOBAL_MIN), uMax }, uWindow: UHP_WINDOW, color: PALETTE.orange, rimReal: true, rimAtTop: true });
+  }
+  domView.setSweep(2 * Math.PI);
+}
 
 const tick = (g: number): void => {
   if (reframe) { buildStatics(); rebuildSurface(sigEnd(), 2 * Math.PI); frameCamera(); reframe = false; } // frame to FULL extent

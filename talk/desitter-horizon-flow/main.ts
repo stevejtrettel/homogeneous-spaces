@@ -15,8 +15,9 @@
 import * as THREE from 'three';
 import { Vector3, Box3 } from 'three';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
+import { dsMeridian } from '../_shared/revolutionFlow';
 import { makeGridMaterial } from '../_shared/gridMaterial';
-import { createTalkApp, PALETTE } from '../_shared/theme';
+import { createTalkApp, PALETTE, RIM_RED, WHITE } from '../_shared/theme';
 
 const { app } = createTalkApp({ cameraDistance: 5.5 });
 app.camera.position.set(3.6, 1.7, 4.0);
@@ -28,7 +29,6 @@ const S_MAX = 3.4; // clip the flare at orbit radius s = S_MAX (it runs to ∞)
 const VSCALE = 1.5; // global-time (vertical) exaggeration
 const FIT = 3.4; // on-screen size to normalise to as ρ changes
 const NSIG = 360, NV = 64;
-const WHITE = new THREE.Color(0xffffff);
 
 const stage = new THREE.Group();
 app.scene.add(stage);
@@ -49,7 +49,7 @@ stage.add(insideMesh, beyondMesh);
 const horMat = new THREE.MeshBasicMaterial({ color: PALETTE.yellow, transparent: true, opacity: 0.1, side: THREE.DoubleSide });
 const horMesh = new THREE.Mesh(new THREE.BufferGeometry(), horMat);
 stage.add(horMesh);
-const rimMat = new THREE.MeshPhysicalMaterial({ color: 0xd83b30, roughness: 0.35, clearcoat: 1 });
+const rimMat = new THREE.MeshPhysicalMaterial({ color: RIM_RED, roughness: 0.35, clearcoat: 1 });
 const rimMesh = new THREE.Mesh(new THREE.BufferGeometry(), rimMat);
 stage.add(rimMesh);
 const axisMat = new THREE.MeshBasicMaterial({ color: PALETTE.ink, transparent: true, opacity: 0.3 });
@@ -60,38 +60,13 @@ const label = document.createElement('div');
 label.style.cssText = 'position:fixed;bottom:5vh;left:50%;transform:translateX(-50%);z-index:10;font:600 14px ui-monospace,monospace;color:#2c2c2c;opacity:.78;text-align:center';
 document.body.appendChild(label);
 
-// The dS₂ meridian c⊥=(x₀,x₁) of the pseudosphere, integrated regularly across the
-// horizon (null coords p=x₁+x₀, q=x₁−x₀; gauge x₀=0 at the rim σ⋆). Returns samples of
-// (σ, x₀, x₁) from σ⋆ down to σ_min, re-projected onto the dS₂ constraint −x₀²+x₁²=ρ²−f².
-function meridian(rho: number, sigMin: number): { sig: number[]; x0: number[]; x1: number[] } {
-  const f = (s: number): number => Math.exp(-s);
-  const D = (s: number): number => rho * rho - f(s) ** 2;
-  const E = (s: number): number => 1 - f(s) ** 2;
-  const Dp = (s: number): number => 2 * f(s) ** 2;
-  const der = (s: number, _p: number, q: number): [number, number] => {
-    const dd = Math.max(0, Dp(s) ** 2 - 4 * D(s) * E(s));
-    const pp = (Dp(s) + Math.sqrt(dd)) / (2 * q);
-    return [pp, E(s) / pp];
-  };
-  const sigStar = 0.5 * Math.log(1 + 1 / (rho * rho)); // μ=0
-  const x1s = Math.sqrt(Math.max(1e-9, D(sigStar)));
-  let p = x1s, q = x1s, sig = sigStar;
-  const out = { sig: [] as number[], x0: [] as number[], x1: [] as number[] };
-  const N = NSIG, step = (sigMin - sigStar) / N;
-  for (let i = 0; i <= N; i++) {
-    let x0 = (p - q) / 2, x1 = (p + q) / 2;
-    const m = -x0 * x0 + x1 * x1, tgt = D(sig); // re-project onto −x0²+x1² = ρ²−f²
-    if (m > 1e-9) { const sc = Math.sqrt(tgt / m); x0 *= sc; x1 *= sc; }
-    out.sig.push(sig); out.x0.push(x0); out.x1.push(x1);
-    const [a1, b1] = der(sig, p, q);
-    const [a2, b2] = der(sig + step / 2, p + (step / 2) * a1, q + (step / 2) * b1);
-    const [a3, b3] = der(sig + step / 2, p + (step / 2) * a2, q + (step / 2) * b2);
-    const [a4, b4] = der(sig + step, p + step * a3, q + step * b3);
-    p += (step / 6) * (a1 + 2 * a2 + 2 * a3 + a4);
-    q += (step / 6) * (b1 + 2 * b2 + 2 * b3 + b4);
-    sig += step;
-  }
-  return out;
+// The dS₂ meridian of the pseudosphere, integrated regularly across the horizon — the
+// shared RK4 integrator (talk/_shared/revolutionFlow.dsMeridian), reprojected to the
+// (σ, x₀) arrays this demo's global-time chart consumes. The shared sample {s, t} carries
+// orbit radius s = e^{−σ} and t = −x₀, so σ = −ln s and x₀ = −t recover them exactly.
+function meridian(rho: number, sigMin: number): { sig: number[]; x0: number[] } {
+  const P = dsMeridian(rho, NSIG, Math.exp(-sigMin));
+  return { sig: P.map((d) => -Math.log(d.s)), x0: P.map((d) => -d.t) };
 }
 
 function rebuild(k: number): void {

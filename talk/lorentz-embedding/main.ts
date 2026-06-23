@@ -15,7 +15,8 @@ import * as THREE from 'three';
 import { Vector3, Box3 } from 'three';
 import { LorentzSpaceForm2 } from '../../src/geometry/LorentzSpaceForm2';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
-import { createTalkApp, PALETTE, FAMILIES } from '../_shared/theme';
+import { createTalkApp, PALETTE, FAMILIES, RIM_RED, WHITE, morphColor as sharedMorphColor } from '../_shared/theme';
+import { fmtK, createLabel } from '../_shared/ui';
 
 const { app } = createTalkApp({ cameraDistance: 6 });
 app.camera.position.set(3.8, 2.4, 4.4);
@@ -29,7 +30,6 @@ const PHI = 0.85; // rapidity half-width of the geodesic fan
 const NGEO = 7; // geodesics drawn as tubes
 const NT = 80; // samples per geodesic
 const FIT = 3.0; // on-screen size to normalise the figure to
-const WHITE = new THREE.Color(0xffffff);
 
 // Render an ambient point (p₀,p₁,p₂) → R³: space horizontal, the timelike axis p₁
 // vertical, the radial coordinate p₀ in depth. o=(1,0,0)→(0,0,1).
@@ -50,20 +50,12 @@ stage.add(geoMesh);
 
 const dotGeo = new THREE.SphereGeometry(0.05, 20, 14);
 const oDot = new THREE.Mesh(dotGeo, new THREE.MeshPhysicalMaterial({ color: PALETTE.ink, roughness: 0.4 }));
-const focalDot = new THREE.Mesh(dotGeo, new THREE.MeshPhysicalMaterial({ color: 0xd83b30, roughness: 0.35, clearcoat: 1 }));
+const focalDot = new THREE.Mesh(dotGeo, new THREE.MeshPhysicalMaterial({ color: RIM_RED, roughness: 0.35, clearcoat: 1 }));
 stage.add(oDot, focalDot);
 
-const label = document.createElement('div');
-label.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:10;font:600 15px ui-monospace,monospace;color:#2c2c2c;opacity:.75;text-align:center';
-document.body.appendChild(label);
+const label = createLabel('top');
 
-const cMink = new THREE.Color(FAMILIES.euclidean.axis);
-const cAdS = new THREE.Color(FAMILIES.hyperbolic.axis);
-const cdS = new THREE.Color(FAMILIES.spherical.axis);
-function morphColor(k: number): THREE.Color {
-  const c = cMink.clone();
-  return k < 0 ? c.lerp(cAdS, Math.min(1, -k / K0)) : c.lerp(cdS, Math.min(1, k / K0));
-}
+const morphColor = (k: number): THREE.Color => sharedMorphColor(k, K0, K0);
 
 // The whole quadric p₀ = ±√(1 + k(p₁²−p₂²)) over the (p₁,p₂) patch, clipped where it
 // turns vertical (p₀ → 0, the two sheets joining).
@@ -135,7 +127,7 @@ function rebuild(k: number): void {
   stage.position.copy(box.getCenter(new Vector3())).multiplyScalar(-s);
 
   const name = k > 0.04 ? 'de Sitter — geodesics diverge' : k < -0.04 ? 'anti-de Sitter — geodesics refocus' : 'Minkowski — geodesics run straight';
-  label.textContent = `k = ${k >= 0 ? '+' : '−'}${Math.abs(k).toFixed(2)}   ·   ${name}`;
+  label.textContent = `k = ${fmtK(k)}   ·   ${name}`;
 }
 
 /** Concatenate tube geometries (position + normal + index) into one BufferGeometry. */

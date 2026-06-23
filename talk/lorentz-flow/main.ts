@@ -11,7 +11,8 @@
 //   npm run talk lorentz-flow
 
 import * as THREE from 'three';
-import { createTalkApp, PALETTE, FAMILIES } from '../_shared/theme';
+import { createTalkApp, PALETTE, WHITE, morphColor as sharedMorphColor } from '../_shared/theme';
+import { fmtK, createLabel } from '../_shared/ui';
 
 const { app } = createTalkApp({ cameraDistance: 5 });
 app.camera.position.set(0, 0, 5.4);
@@ -19,7 +20,6 @@ app.controls.target.set(0, 0, 0);
 app.controls.update();
 
 const K0 = 1.2; // curvature sweeps within [−K0, K0]
-const WHITE = new THREE.Color(0xffffff);
 
 const fillUniforms = {
   uK: { value: 0 },
@@ -85,25 +85,17 @@ const fillMat = new THREE.ShaderMaterial({
 const fill = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), fillMat);
 app.scene.add(fill);
 
-const label = document.createElement('div');
-label.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:10;font:600 15px ui-monospace,monospace;color:#2c2c2c;opacity:.75';
-document.body.appendChild(label);
+const label = createLabel('top');
 
 // Colour morph: red (de Sitter, k>0) → green (Minkowski) → blue (anti-de Sitter, k<0).
-const cMink = new THREE.Color(FAMILIES.euclidean.axis);
-const cAdS = new THREE.Color(FAMILIES.hyperbolic.axis);
-const cdS = new THREE.Color(FAMILIES.spherical.axis);
-function morphColor(k: number): THREE.Color {
-  const c = cMink.clone();
-  return k < 0 ? c.lerp(cAdS, Math.min(1, -k / K0)) : c.lerp(cdS, Math.min(1, k / K0));
-}
+const morphColor = (k: number): THREE.Color => sharedMorphColor(k, K0, K0);
 
 function rebuild(k: number): void {
   fillUniforms.uK.value = k;
   fillUniforms.uBase.value.copy(morphColor(k)).lerp(WHITE, 0.78); // a light tint of the family colour
   fillUniforms.uEdge.value.copy(morphColor(k));
   const name = k > 0.04 ? 'de Sitter' : k < -0.04 ? 'anti-de Sitter' : 'Minkowski';
-  label.textContent = `k = ${k >= 0 ? '+' : '−'}${Math.abs(k).toFixed(2)}   ·   ${name}`;
+  label.textContent = `k = ${fmtK(k)}   ·   ${name}`;
 }
 
 app.addAnimateCallback((t) => {
