@@ -10,7 +10,7 @@ import { DeSitter3 } from '../src/geometry/DeSitter3';
 import { AntiDeSitter3 } from '../src/geometry/AntiDeSitter3';
 import { cylindrical } from '../src/geometry/surfaces';
 import { rotationalProfile, embedRotational, embeddableDomain, arclengthSurface, type RotationalSurface } from '../src/geometry/revolution';
-import { roundSphere, flatCylinder, pseudosphere } from '../src/geometry/revolutionSurfaces';
+import { roundSphere, flatCylinder, pseudosphere, collar } from '../src/geometry/revolutionSurfaces';
 import { near } from './helpers';
 
 /**
@@ -117,6 +117,43 @@ describe('pseudosphere a(u)=b(u)=1/u embeds as the E³ tractricoid', () => {
     near(s3.uMin, Math.SQRT2, 0.03); near(s3.uMax, 6, 0.03);    // S³: u ≥ √2
     const h3 = embeddableDomain(surf, new Hyperbolic3(-1))!;
     near(h3.uMin, 0.5, 0.03); near(h3.uMax, 6, 0.03);           // H³: all of it
+  });
+});
+
+describe('collar a(u)=1, b(u)=w·cosh(u): K=−1 surface with a core geodesic at the waist', () => {
+  const E3 = new Euclidean3();
+
+  it('induced metric is dr²+cosh²(r)dt² (curvature −1) in E³, H³, S³', () => {
+    // Sample inside each geometry's embeddable band (E³/S³ are cut off; H³ is not).
+    matches(E3, { ...collar(0.5, 2.5), uMin: -1.2, uMax: 1.2 }, [-0.8, 0, 0.8]);
+    matches(new Hyperbolic3(-1), collar(0.5, 1.5), [-1, 0, 1]);
+    matches(new Spherical3(1), { ...collar(0.5, 2.5), uMin: -0.9, uMax: 0.9 }, [-0.6, 0, 0.6]);
+  });
+
+  it('the waist u=0 is a closed geodesic: minimal radius, r’(0)=0', () => {
+    const prof = rotationalProfile({ ...collar(0.5, 1.5), uMin: -1.2, uMax: 1.2 }, E3, { samples: 2048 });
+    near(prof.r(0), 0.5, 1e-4); // r = W⁻¹(b(0)) = b(0) = w in E³
+    // r(u) is minimal at the waist ⇒ the meridian is vertical there (r’(0)=0).
+    near(prof.r(0.02), prof.r(-0.02), 1e-4);
+    expect(prof.r(0.3)).toBeGreaterThan(prof.r(0)); // flares out on both sides
+    expect(prof.r(-0.3)).toBeGreaterThan(prof.r(0));
+  });
+
+  it('embeddableDomain is a symmetric two-rim band (E³, S³) but full in H³', () => {
+    const surf = collar(0.5, 2.5);
+    const e3 = embeddableDomain(surf, E3)!;            // rims at |u| = asinh(2) ≈ 1.4436
+    near(e3.uMin, -1.4436, 0.02); near(e3.uMax, 1.4436, 0.02);
+    const s3 = embeddableDomain(surf, new Spherical3(1))!; // rims where cosh u = 2/√… ≈ 1.0314
+    near(s3.uMin, -1.0314, 0.02); near(s3.uMax, 1.0314, 0.02);
+    const h3 = embeddableDomain(surf, new Hyperbolic3(-1))!; // flares out both ways, no rim
+    near(h3.uMin, -2.5, 0.02); near(h3.uMax, 2.5, 0.02);
+  });
+
+  it('a waist of length 2π (w=1) is too big for the sphere', () => {
+    // b(0)=cosh(0)=1 is the largest circle S³ can hold (the equator); any flare
+    // immediately overflows, so nothing but the waist embeds.
+    const dom = embeddableDomain(collar(1, 2.5), new Spherical3(1));
+    expect(dom === null || dom.uMax - dom.uMin < 0.05).toBe(true);
   });
 });
 

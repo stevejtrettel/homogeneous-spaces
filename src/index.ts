@@ -42,7 +42,7 @@ export type { Symmetric, Revolvable, RevolutionMetric, PolarBase } from './geome
 // Surfaces of revolution: intrinsic surfaces + embedder + catalog
 export { arclengthSurface, rotationalProfile, embedRotational, embeddableDomain } from './geometry/revolution';
 export type { RotationalSurface, RevolutionProfile, EmbedOptions } from './geometry/revolution';
-export { roundSphere, flatCylinder, cone, pseudosphere, catenoid } from './geometry/revolutionSurfaces';
+export { roundSphere, flatCylinder, cone, pseudosphere, collar, catenoid } from './geometry/revolutionSurfaces';
 // Numerical geodesic engine (for geometries with no closed-form exp/log, e.g. BCV)
 export { NumericGeometry } from './geometry/NumericGeometry';
 export { expNumeric, logNumeric, distanceNumeric, christoffel, quadForm } from './math/numeric/geodesic';

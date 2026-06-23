@@ -37,6 +37,23 @@ export function pseudosphere(uMin = 1, uMax = 5): RotationalSurface {
 }
 
 /**
+ * The collar around a closed geodesic: the constant-curvature K = −1 surface of
+ * revolution whose waist is itself a CORE GEODESIC — intrinsically the hyperbolic
+ * cylinder H²/⟨z ↦ λz⟩. In Fermi coordinates about that geodesic the metric is
+ * dr² + cosh²(r) dt², so a(u) = 1, b(u) = waist·cosh(u) (K = −b''/b = −1 for any
+ * waist), with the core geodesic at u = 0: there b'(0) = 0, so the waist circle is
+ * itself a closed geodesic. `waist` = L/2π fixes the core-geodesic length L.
+ *
+ * Unlike the pseudosphere (a one-rim funnel running to a cusp), the collar is
+ * symmetric: it embeds wholly in H³ (flaring out both ways), and as a symmetric
+ * TWO-rim band in E³ and — for a small enough waist — in S³ (the waist must fit
+ * inside the sphere's largest circle). With waist = 0.5 all three embed.
+ */
+export function collar(waist = 0.5, uHalf = 2.5): RotationalSurface {
+  return arclengthSurface((u) => waist * Math.cosh(u), -uHalf, uHalf);
+}
+
+/**
  * The catenoid (a minimal surface) with waist `c`: profile r = c·cosh(z/c), so
  * a(u) = cosh(u/c) and b(u) = c·cosh(u/c) over u = z ∈ [−halfHeight, halfHeight].
  */
