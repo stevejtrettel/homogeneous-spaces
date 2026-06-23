@@ -22,6 +22,8 @@ import { fitGroup } from '../_shared/layout';
 import { Vector3 } from 'three';
 import { Euclidean3 } from '../../src/geometry/Euclidean3';
 import { rotationalProfile } from '../../src/geometry/revolution';
+import { geodesicField } from '../../src/math/numeric/geodesic';
+import { rk4Step } from '../../src/math/numeric/ode';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
 import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, mixHex, RIM_RED, TWO_PI } from '../_shared/theme';
@@ -63,32 +65,18 @@ const Rho = (r: number): number => prof.r(r);
 const Zof = (r: number): number => prof.h(r) - zTop; // rim at z=0, neck/lip below
 
 // ---- light rays: geodesics of the optical metric (Cartesian, optical.md §5) --
-// Optical metric components at (x,y); the spatial radial stretch is A=1/f.
-function gMetric(x: number, y: number): [number, number, number] {
+// Optical (Fermat) metric g_ij at (x,y); the spatial radial stretch is A = 1/f.
+const opticalMetric = ([x, y]: number[]): number[][] => {
   const r = Math.hypot(x, y); const f = 1 - 2 * M / r; const As = 1 / f; const r2 = r * r;
-  return [(As * x * x + y * y) / (r2 * f), ((As - 1) * x * y) / (r2 * f), (As * y * y + x * x) / (r2 * f)]; // gxx, gxy, gyy
-}
-// Geodesic acceleration aⁱ = −Γⁱ_jk vʲvᵏ, with Γ from finite-differenced g.
-function accel(x: number, y: number, vx: number, vy: number): [number, number] {
-  const e = 1e-5;
-  const g = gMetric(x, y); const det = g[0] * g[2] - g[1] * g[1];
-  const inv = [g[2] / det, -g[1] / det, g[0] / det];
-  const gpx = gMetric(x + e, y), gmx = gMetric(x - e, y), gpy = gMetric(x, y + e), gmy = gMetric(x, y - e);
-  const dg = [
-    [(gpx[0] - gmx[0]) / (2 * e), (gpx[1] - gmx[1]) / (2 * e), (gpx[2] - gmx[2]) / (2 * e)],
-    [(gpy[0] - gmy[0]) / (2 * e), (gpy[1] - gmy[1]) / (2 * e), (gpy[2] - gmy[2]) / (2 * e)],
-  ];
-  const cmp = (a: number, b: number): number => (a === 0 && b === 0) ? 0 : (a === 1 && b === 1) ? 2 : 1; // xx,xy,yy
-  const invc = (i: number, l: number): number => i === 0 ? (l === 0 ? inv[0] : inv[1]) : (l === 0 ? inv[1] : inv[2]);
-  const Gamma = (i: number, j: number, k: number): number => {
-    let s = 0;
-    for (let l = 0; l < 2; l++) s += invc(i, l) * (dg[j][cmp(l, k)] + dg[k][cmp(l, j)] - dg[l][cmp(j, k)]);
-    return 0.5 * s;
-  };
-  const v = [vx, vy]; const a: [number, number] = [0, 0];
-  for (let i = 0; i < 2; i++) { let s = 0; for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) s += Gamma(i, j, k) * v[j] * v[k]; a[i] = -s; }
-  return a;
-}
+  const gxx = (As * x * x + y * y) / (r2 * f);
+  const gxy = ((As - 1) * x * y) / (r2 * f);
+  const gyy = (As * y * y + x * x) / (r2 * f);
+  return [[gxx, gxy], [gxy, gyy]];
+};
+// The geodesic ODE field on [x, y, ẋ, ẏ] (Christoffels finite-differenced from g),
+// from the shared numeric engine (src/math/numeric) — not a hand-rolled accel.
+const rayField = geodesicField(opticalMetric, 2);
+
 // Integrate one ray (parallel incoming beam: start on the rim, velocity −x, offset b).
 function traceRay(b: number): Vector3[] {
   const x0 = Math.sqrt(Math.max(0, R_MAX * R_MAX - b * b));
@@ -97,9 +85,7 @@ function traceRay(b: number): Vector3[] {
   for (let n = 0; n < 6000; n++) { // run to the natural end: escape past the rim, or plunge to the lip
     const r = Math.hypot(s[0], s[1]);
     if (r < R_EMBED || (r > R_MAX && s[0] < x0 - 1e-6)) break; // captured at the lip, or escaped past the rim
-    const f = (st: number[]): number[] => { const a = accel(st[0], st[1], st[2], st[3]); return [st[2], st[3], a[0], a[1]]; };
-    const k1 = f(s), k2 = f(s.map((v, i) => v + dl / 2 * k1[i])), k3 = f(s.map((v, i) => v + dl / 2 * k2[i])), k4 = f(s.map((v, i) => v + dl * k3[i]));
-    s = s.map((v, i) => v + dl / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    s = rk4Step(rayField, s, dl);
     pts.push(new Vector3(s[0], s[1], 0));
   }
   return pts;
