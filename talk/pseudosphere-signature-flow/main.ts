@@ -26,7 +26,7 @@ import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
 import { LorentzSpaceForm3 } from '../../src/geometry/LorentzSpaceForm3';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile, dsMeridian } from '../../src/geometry/revolution';
-import { projectRevolutionBall } from '../_shared/revolutionBall';
+import { RevolutionBall3, revolutionBallFrameScale } from '../../src/models/RevolutionBall3';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
 import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
 import { createTalkApp, PALETTE, FAMILIES, RIM_RED, WHITE, TWO_PI } from '../_shared/theme';
@@ -101,6 +101,7 @@ riemStage.add(riemBall);
 function rebuildRiemannian(k: number): void {
   const G3 = new SpaceForm3(k);
   const cyl = G3.cylindrical();
+  const ball = new RevolutionBall3(G3);
 
   const requested = pseudosphere(R_FLOOR, R_REQ);
   const dom = embeddableDomain(requested, G3, { samples: 1500 });
@@ -123,12 +124,12 @@ function rebuildRiemannian(k: number): void {
   const dLess = Math.log(surface.uMin);
 
   const offset = G3.transvection(G3.origin(), R_OFFSET, R_D0);
-  const A0 = projectRevolutionBall(G3.apply(offset, G3.origin()), k);
-  const figScale = k > 1e-4 ? 1 / Math.sqrt(1 + k) : 1.5 - 0.5 * Math.exp(k);
+  const A0 = ball.project(G3.apply(offset, G3.origin()));
+  const figScale = revolutionBallFrameScale(k);
   const place = (r: number, th: number, hh: number): Vector3 =>
     k > 1e-4
-      ? projectRevolutionBall(cyl.point(r, th, hh), k).multiplyScalar(figScale)
-      : projectRevolutionBall(G3.apply(offset, cyl.point(r, th, hh)), k).sub(A0).multiplyScalar(figScale);
+      ? ball.project(cyl.point(r, th, hh)).multiplyScalar(figScale)
+      : ball.project(G3.apply(offset, cyl.point(r, th, hh))).sub(A0).multiplyScalar(figScale);
 
   buildRevolutionMesh(riemSurf.geometry, RNU + 1, RNV,
     (i, th) => { const u = uOf(i / RNU); return place(prof.r(u), th, prof.h(u) + dLess); },

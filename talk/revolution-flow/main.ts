@@ -18,7 +18,7 @@ import { SpaceForm2 } from '../../src/geometry/SpaceForm2';
 import { snk } from '../../src/math/curvatureTrig';
 import { tangentFrame } from '../../src/geometry/frames';
 import { fermiSetup, fermiPoint } from '../../src/constructions';
-import { projectRevolutionBall } from '../_shared/revolutionBall';
+import { RevolutionBall3, revolutionBallFrameScale } from '../../src/models/RevolutionBall3';
 import { embeddableDomain, rotationalProfile, type RotationalSurface } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
 import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
@@ -191,6 +191,7 @@ revStage.add(bMesh);
 function rebuild(k: number): void {
   const G3 = new SpaceForm3(k);
   const cyl = G3.cylindrical();
+  const ball = new RevolutionBall3(G3);
 
   const requested = wigglyVase();
   const dom = embeddableDomain(requested, G3, { samples: 1500 });
@@ -212,9 +213,9 @@ function rebuild(k: number): void {
   const hMid = (hLo + hHi) / 2; // centre the (bounded) curve vertically — no ln(uMin) retreat
   const uRim = dom.uMin > requested.uMin + 1e-4 ? surface.uMin : surface.uMax;
 
-  const figScale = k > 1e-4 ? 1 / Math.sqrt(1 + k) : 1.5 - 0.5 * Math.exp(k);
+  const figScale = revolutionBallFrameScale(k);
   const place = (r: number, th: number, hh: number): Vector3 =>
-    projectRevolutionBall(cyl.point(r, th, hh - hMid), k).multiplyScalar(figScale);
+    ball.project(cyl.point(r, th, hh - hMid)).multiplyScalar(figScale);
 
   // The swept surface.
   buildRevolutionMesh(surfMesh.geometry, NU + 1, NV,

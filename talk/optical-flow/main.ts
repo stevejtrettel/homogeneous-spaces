@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { Vector3 } from 'three';
 import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
-import { projectRevolutionBall } from '../_shared/revolutionBall';
+import { RevolutionBall3, revolutionBallFrameScale } from '../../src/models/RevolutionBall3';
 import { embeddableDomain, rotationalProfile, type RotationalSurface, type RevolutionProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
 import { makeGridMaterial } from '../../src/render/materials/gridMaterial';
@@ -138,6 +138,7 @@ function circleGeom(place: (r: number, th: number, h: number) => Vector3, r: num
 function rebuild(k: number): void {
   const G3 = new SpaceForm3(k);
   const cyl = G3.cylindrical();
+  const ball = new RevolutionBall3(G3);
   const d = profileData(G3);
   const visible = !!d;
   surfMesh.visible = axisMesh.visible = visible;
@@ -147,8 +148,8 @@ function rebuild(k: number): void {
 
   setDiskRegion(uMin, uMax, lowerRim, upperRim, k);
 
-  const figScale = (k > 1e-4 ? 1 / Math.sqrt(1 + k) : 1.5 - 0.5 * Math.exp(k)) * FS;
-  const place = (r: number, th: number, h: number): Vector3 => projectRevolutionBall(cyl.point(r, th, h), k).multiplyScalar(figScale);
+  const figScale = revolutionBallFrameScale(k) * FS;
+  const place = (r: number, th: number, h: number): Vector3 => ball.project(cyl.point(r, th, h)).multiplyScalar(figScale);
 
   // The swept funnel surface.
   buildRevolutionMesh(surfMesh.geometry, NU + 1, NV,

@@ -22,7 +22,7 @@ import { SpaceFormDisk } from '../../src/models/SpaceFormDisk';
 import { snk, csk } from '../../src/math/curvatureTrig';
 import { tangentFrame } from '../../src/geometry/frames';
 import { fermiSetup, fermiPoint } from '../../src/constructions';
-import { projectRevolutionBall } from '../_shared/revolutionBall';
+import { RevolutionBall3, revolutionBallFrameScale } from '../../src/models/RevolutionBall3';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
@@ -461,6 +461,7 @@ revStage.add(bMesh);
 function rebuild(k: number): void {
   const G3 = new SpaceForm3(k);
   const cyl = G3.cylindrical();
+  const ball = new RevolutionBall3(G3);
   const accent = morphColor(k).getHex();
 
   const requested = pseudosphere(U_FLOOR, U_REQ);
@@ -491,12 +492,12 @@ function rebuild(k: number): void {
   const dLess = Math.log(surface.uMin); // retreat: rim sits at ĥ = ln(uMin)
 
   const offset = G3.transvection(G3.origin(), OFFSET, D0);
-  const A0 = projectRevolutionBall(G3.apply(offset, G3.origin()), k);
-  const figScale = k > 1e-4 ? 1 / Math.sqrt(1 + k) : 1.5 - 0.5 * Math.exp(k);
+  const A0 = ball.project(G3.apply(offset, G3.origin()));
+  const figScale = revolutionBallFrameScale(k);
   const place = (r: number, th: number, hh: number): Vector3 =>
     k > 1e-4
-      ? projectRevolutionBall(cyl.point(r, th, hh), k).multiplyScalar(figScale)
-      : projectRevolutionBall(G3.apply(offset, cyl.point(r, th, hh)), k).sub(A0).multiplyScalar(figScale);
+      ? ball.project(cyl.point(r, th, hh)).multiplyScalar(figScale)
+      : ball.project(G3.apply(offset, cyl.point(r, th, hh))).sub(A0).multiplyScalar(figScale);
 
   // The swept surface (log-spaced in u).
   buildRevolutionMesh(surfMesh.geometry, NU + 1, NV,

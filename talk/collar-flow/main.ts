@@ -24,7 +24,7 @@ import { SpaceForm2 } from '../../src/geometry/SpaceForm2';
 import { snk } from '../../src/math/curvatureTrig';
 import { tangentFrame } from '../../src/geometry/frames';
 import { fermiSetup, fermiPoint } from '../../src/constructions';
-import { projectRevolutionBall } from '../_shared/revolutionBall';
+import { RevolutionBall3, revolutionBallFrameScale } from '../../src/models/RevolutionBall3';
 import { collar } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile, type RevolutionProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
@@ -229,6 +229,7 @@ function circleGeom(place: (r: number, th: number, h: number) => Vector3, r: num
 function rebuild(k: number): void {
   const G3 = new SpaceForm3(k);
   const cyl = G3.cylindrical();
+  const ball = new RevolutionBall3(G3);
   const accent = morphColor(k).getHex();
 
   const d = profileData(G3);
@@ -247,9 +248,9 @@ function rebuild(k: number): void {
   strip.setGeometry({ uRim: uMax, period: TWO_PI * WAIST, color: accent, rimReal, coreColor: CORE });
   strip.setSweep(TWO_PI);
 
-  const figScale = k > 1e-4 ? 1 / Math.sqrt(1 + k) : 1.5 - 0.5 * Math.exp(k);
+  const figScale = revolutionBallFrameScale(k);
   const place = (r: number, th: number, h: number): Vector3 =>
-    projectRevolutionBall(cyl.point(r, th, h), k).multiplyScalar(figScale);
+    ball.project(cyl.point(r, th, h)).multiplyScalar(figScale);
 
   // The swept surface (linear in u).
   buildRevolutionMesh(surfMesh.geometry, NU + 1, NV,

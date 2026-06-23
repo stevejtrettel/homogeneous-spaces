@@ -72,6 +72,8 @@ export { StackedModel } from './models/product/StackedModel';
 export { CylinderModel } from './models/CylinderModel';
 // Models — embedding (quadric-in-R³) view of the 2D geometries (sphere / hyperboloids)
 export { HyperboloidModel } from './models/HyperboloidModel';
+// Models — revolution-adapted ball chart for surfaces of revolution in SpaceForm3
+export { RevolutionBall3, revolutionBallFrameScale } from './models/RevolutionBall3';
 // Models — Lorentzian
 export { MinkowskiPlane } from './models/lorentzian/MinkowskiPlane';
 export { MinkowskiRindler } from './models/lorentzian/MinkowskiRindler';

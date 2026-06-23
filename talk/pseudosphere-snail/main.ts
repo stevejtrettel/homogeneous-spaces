@@ -5,7 +5,7 @@
 // starting at the wide RIM (u = uMin) and extending toward the cusp: because the
 // revolution axis is a great CIRCLE, the lengthening funnel wraps around it and spirals
 // "inside itself" — a snail shell. Drawn through the revolution-pole projection (see
-// _shared/revolutionBall.ts) so the wrapping coil stays compact instead of ballooning.
+// src/models/RevolutionBall3) so the wrapping coil stays compact instead of ballooning.
 //
 //   npm run talk pseudosphere-snail
 
@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { smootherstep as smoother } from '../../src/anim/easing';
 import { Vector3 } from 'three';
 import { SpaceForm3 } from '../../src/geometry/SpaceForm3';
-import { projectRevolutionBall } from '../_shared/revolutionBall';
+import { RevolutionBall3, revolutionBallFrameScale } from '../../src/models/RevolutionBall3';
 import { pseudosphere } from '../../src/geometry/revolutionSurfaces';
 import { embeddableDomain, rotationalProfile } from '../../src/geometry/revolution';
 import { buildTubeGeometry } from '../../src/render/mesh/tube';
@@ -33,7 +33,7 @@ const U_FLOOR = 0.3;
 const U_MAX = 2000; // VERY far up the cusp (h ~ ln u) → ~1.7 wraps into the coil
 const NU = 520; // samples along the (log-spaced) profile — high, to resolve the tight coil
 const NV = 56; // …around the revolution
-const figScale = 1 / Math.sqrt(1 + K); // overall size (matches pseudosphere-flow's spherical branch)
+const figScale = revolutionBallFrameScale(K);
 
 // Stand the axis (great circle) up and tilt into a three-quarter view.
 const stage = new THREE.Group();
@@ -43,6 +43,7 @@ app.scene.add(stage);
 // Precompute the geometry ONCE (k is fixed): the embedded pseudosphere profile.
 const G = new SpaceForm3(K);
 const cyl = G.cylindrical();
+const ball = new RevolutionBall3(G);
 const requested = pseudosphere(U_FLOOR, U_MAX);
 const dom = embeddableDomain(requested, G, { samples: 2000 })!;
 const surface = { ...requested, uMin: dom.uMin, uMax: dom.uMax };
@@ -50,7 +51,7 @@ const prof = rotationalProfile(surface, G, { samples: 8000 });
 const dLess = Math.log(surface.uMin); // retreat: rim at ĥ = ln(uMin)
 const lnLo = Math.log(surface.uMin), lnHi = Math.log(surface.uMax);
 const place = (r: number, th: number, hh: number): Vector3 =>
-  projectRevolutionBall(cyl.point(r, th, hh), K).multiplyScalar(figScale);
+  ball.project(cyl.point(r, th, hh)).multiplyScalar(figScale);
 
 // The coiling surface (grid material) and the advancing tip ring.
 const surfMat = makeGridMaterial({
