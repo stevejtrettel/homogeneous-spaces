@@ -4,14 +4,14 @@
 // parenting the result into the group so the whole panel moves/scales together.
 
 import * as THREE from 'three';
-import type { Geometry } from '../../src/geometry/types';
-import type { Model } from '../../src/models/types';
-import type { MeshBackend } from '../../src/render/mesh/MeshBackend';
-import type { GeoPoint } from '../../src/primitives/GeoPoint';
-import type { GeoSurface } from '../../src/primitives/GeoSurface';
-import type { Sampleable, CurveTubeOptions } from '../../src/render/mesh/CurveTube';
-import type { PointMeshOptions } from '../../src/render/mesh/PointMesh';
-import type { SurfaceMeshOptions } from '../../src/render/mesh/SurfaceMesh';
+import type { Geometry } from '../geometry/types';
+import type { Model } from '../models/types';
+import type { MeshBackend } from './mesh/MeshBackend';
+import type { GeoPoint } from '../primitives/GeoPoint';
+import type { GeoSurface } from '../primitives/GeoSurface';
+import type { Sampleable, CurveTubeOptions } from './mesh/CurveTube';
+import type { PointMeshOptions } from './mesh/PointMesh';
+import type { SurfaceMeshOptions } from './mesh/SurfaceMesh';
 
 export class Panel<P> {
   readonly group = new THREE.Group();
