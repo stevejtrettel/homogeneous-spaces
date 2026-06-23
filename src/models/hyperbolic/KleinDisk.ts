@@ -2,6 +2,7 @@ import { Vector3, Matrix3 } from 'three';
 import type { Model, Domain } from '../types';
 import type { Point } from '../../geometry/types';
 import { Hyperbolic2 } from '../../geometry/Hyperbolic2';
+import { radialAnisotropy } from '../../math/anisotropy';
 
 /**
  * The Beltrami–Klein disk model of H²(k).
@@ -47,23 +48,10 @@ export class KleinDisk implements Model<Vector3> {
 
   jacobianAt(p: Point): Matrix3 {
     const rho = this.geometry.rho;
-    const d = this.project(p);
+    const d = this.project(p); // (x, y, 0) in the disk
     const s = d.x * d.x + d.y * d.y;
-    const tang = Math.sqrt(Math.max(0, 1 - s)) / rho;
-
-    if (s < 1e-9) return new Matrix3().multiplyScalar(1 / rho); // isotropic at center
-
-    const rad = (1 - s) / rho;
-    const ux = d.x / Math.sqrt(s);
-    const uy = d.y / Math.sqrt(s);
-    // rad·(u uᵀ) + tang·(I - u uᵀ) on the 2D block; z uses the tangential scale.
-    const m00 = rad * ux * ux + tang * (1 - ux * ux);
-    const m11 = rad * uy * uy + tang * (1 - uy * uy);
-    const m01 = (rad - tang) * ux * uy;
-    return new Matrix3().set(
-      m00, m01, 0,
-      m01, m11, 0,
-      0, 0, tang,
-    );
+    // Klein is anisotropic: (1−s) radially, √(1−s) tangentially (both /ρ). z uses
+    // the tangential scale, which is the isotropic value at the centre.
+    return radialAnisotropy(d, (1 - s) / rho, Math.sqrt(Math.max(0, 1 - s)) / rho);
   }
 }

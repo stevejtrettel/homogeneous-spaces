@@ -1,28 +1,12 @@
 import { Vector3, Matrix3 } from 'three';
+import { expQuadric, logQuadric, transvection } from '../math/quadric';
 import { tangentSpanFromQuadric } from './tangents';
 import { givens3 } from '../math/rotation';
 import type { Symmetric, PolarBase } from './capabilities';
 import type { Geometry, Point, Tangent, Isometry } from './types';
 
-/** In-plane rotation by `theta` in the orthonormal Euclidean plane (e0, e1). */
-function planeRotation(e0: Vector3, e1: Vector3, theta: number): Matrix3 {
-  const c = Math.cos(theta);
-  const s = Math.sin(theta);
-  const map = (w: Vector3): Vector3 => {
-    const a = e0.dot(w);
-    const b = e1.dot(w);
-    const rest = w.clone().addScaledVector(e0, -a).addScaledVector(e1, -b);
-    return rest.addScaledVector(e0, a * c - b * s).addScaledVector(e1, a * s + b * c);
-  };
-  const c0 = map(new Vector3(1, 0, 0));
-  const c1 = map(new Vector3(0, 1, 0));
-  const c2 = map(new Vector3(0, 0, 1));
-  return new Matrix3().set(
-    c0.x, c1.x, c2.x,
-    c0.y, c1.y, c2.y,
-    c0.z, c1.z, c2.z,
-  );
-}
+/** The Euclidean ambient form: S²(k) is the quadric ⟨x,x⟩ = +ρ² in R³ (ε = +1). */
+const dot = (a: Vector3, b: Vector3): number => a.dot(b);
 
 /**
  * The round 2-sphere S²(k) of constant curvature k > 0.
@@ -64,23 +48,15 @@ export class Spherical2 implements Geometry, Symmetric<Point, Isometry>, PolarBa
   }
 
   frameBasis(p: Point): Tangent[] {
-    return tangentSpanFromQuadric((a: Vector3, b: Vector3) => a.dot(b), p);
+    return tangentSpanFromQuadric(dot, p);
   }
 
   exp(p: Point, v: Tangent, t = 1): Point {
-    const s2 = v.lengthSq();
-    if (s2 <= 1e-18) return p.clone();
-    const s = Math.sqrt(s2) * t;
-    const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
-    return p.clone().multiplyScalar(Math.cos(s / this.rho)).addScaledVector(u, this.rho * Math.sin(s / this.rho));
+    return expQuadric(dot, 1, this.rho, p, v, t);
   }
 
   log(p: Point, q: Point): Tangent {
-    const d = this.distance(p, q);
-    if (d < 1e-12) return new Vector3();
-    const sn = this.rho * Math.sin(d / this.rho);
-    const u = q.clone().addScaledVector(p, -Math.cos(d / this.rho)).multiplyScalar(1 / sn);
-    return u.multiplyScalar(d);
+    return logQuadric(dot, 1, this.rho, p, q);
   }
 
   geodesic(p: Point, q: Point): (t: number) => Point {
@@ -93,12 +69,7 @@ export class Spherical2 implements Geometry, Symmetric<Point, Isometry>, PolarBa
   }
 
   transvection(p: Point, v: Tangent, t = 1): Isometry {
-    const s2 = v.lengthSq();
-    if (s2 <= 1e-18) return new Matrix3();
-    const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
-    const theta = (Math.sqrt(s2) * t) / this.rho;
-    const e0 = p.clone().multiplyScalar(1 / this.rho);
-    return planeRotation(e0, u, theta);
+    return transvection(dot, this.rho, p, v, t);
   }
 
   originMap(p: Point): Isometry {

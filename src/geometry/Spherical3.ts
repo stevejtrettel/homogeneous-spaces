@@ -1,30 +1,12 @@
 import { Vector4, Matrix4 } from 'three';
+import { expQuadric4, logQuadric4, transvection4 } from '../math/quadric4';
 import { tangentSpanFromQuadric } from './tangents';
 import { givens4 } from '../math/rotation';
 import type { Symmetric, RevolutionMetric, Cylindrical } from './capabilities';
 import type { Geometry } from './types';
 
-/** In-plane rotation by `theta` in the orthonormal Euclidean plane (e0, e1) of R^4. */
-function planeRotation4(e0: Vector4, e1: Vector4, theta: number): Matrix4 {
-  const c = Math.cos(theta);
-  const s = Math.sin(theta);
-  const map = (w: Vector4): Vector4 => {
-    const a = e0.dot(w);
-    const b = e1.dot(w);
-    const rest = w.clone().addScaledVector(e0, -a).addScaledVector(e1, -b);
-    return rest.addScaledVector(e0, a * c - b * s).addScaledVector(e1, a * s + b * c);
-  };
-  const c0 = map(new Vector4(1, 0, 0, 0));
-  const c1 = map(new Vector4(0, 1, 0, 0));
-  const c2 = map(new Vector4(0, 0, 1, 0));
-  const c3 = map(new Vector4(0, 0, 0, 1));
-  return new Matrix4().set(
-    c0.x, c1.x, c2.x, c3.x,
-    c0.y, c1.y, c2.y, c3.y,
-    c0.z, c1.z, c2.z, c3.z,
-    c0.w, c1.w, c2.w, c3.w,
-  );
-}
+/** The Euclidean ambient form: S³(k) is the quadric ⟨x,x⟩ = +ρ² in R⁴ (ε = +1). */
+const dot4 = (a: Vector4, b: Vector4): number => a.dot(b);
 
 /**
  * The round 3-sphere S³(k), k > 0: the sphere of radius ρ = 1/√k in Euclidean
@@ -61,23 +43,15 @@ export class Spherical3 implements Geometry<Vector4, Matrix4>, Symmetric<Vector4
   }
 
   frameBasis(p: Vector4): Vector4[] {
-    return tangentSpanFromQuadric((a: Vector4, b: Vector4) => a.dot(b), p);
+    return tangentSpanFromQuadric(dot4, p);
   }
 
   exp(p: Vector4, v: Vector4, t = 1): Vector4 {
-    const s2 = v.lengthSq();
-    if (s2 <= 1e-18) return p.clone();
-    const s = Math.sqrt(s2) * t;
-    const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
-    return p.clone().multiplyScalar(Math.cos(s / this.rho)).addScaledVector(u, this.rho * Math.sin(s / this.rho));
+    return expQuadric4(dot4, 1, this.rho, p, v, t);
   }
 
   log(p: Vector4, q: Vector4): Vector4 {
-    const d = this.distance(p, q);
-    if (d < 1e-12) return new Vector4();
-    const sn = this.rho * Math.sin(d / this.rho);
-    const u = q.clone().addScaledVector(p, -Math.cos(d / this.rho)).multiplyScalar(1 / sn);
-    return u.multiplyScalar(d);
+    return logQuadric4(dot4, 1, this.rho, p, q);
   }
 
   geodesic(p: Vector4, q: Vector4): (t: number) => Vector4 {
@@ -90,12 +64,7 @@ export class Spherical3 implements Geometry<Vector4, Matrix4>, Symmetric<Vector4
   }
 
   transvection(p: Vector4, v: Vector4, t = 1): Matrix4 {
-    const s2 = v.lengthSq();
-    if (s2 <= 1e-18) return new Matrix4();
-    const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
-    const theta = (Math.sqrt(s2) * t) / this.rho;
-    const e0 = p.clone().multiplyScalar(1 / this.rho);
-    return planeRotation4(e0, u, theta);
+    return transvection4(dot4, this.rho, p, v, t);
   }
 
   originMap(p: Vector4): Matrix4 {

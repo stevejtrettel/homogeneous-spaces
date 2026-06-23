@@ -1,6 +1,6 @@
 import { Vector4, Matrix4 } from 'three';
 import { mink4 } from '../math/minkowski4';
-import { expQuadric4, logQuadric4, transvection4 } from '../math/lorentzQuadric4';
+import { expQuadric4, logQuadric4, transvection4 } from '../math/quadric4';
 import { tangentSpanFromQuadric } from './tangents';
 import { nullFrameFromMetric } from './frames';
 import { givens4 } from '../math/rotation';

@@ -1,5 +1,6 @@
 import { Vector3, Matrix3 } from 'three';
-import { mink, boost } from '../math/minkowski';
+import { mink } from '../math/minkowski';
+import { expQuadric, logQuadric, transvection } from '../math/quadric';
 import { tangentSpanFromQuadric } from './tangents';
 import { givens3 } from '../math/rotation';
 import type { Symmetric, PolarBase } from './capabilities';
@@ -56,23 +57,11 @@ export class Hyperbolic2 implements Geometry, Symmetric<Point, Isometry>, PolarB
   }
 
   exp(p: Point, v: Tangent, t = 1): Point {
-    const s2 = mink(v, v); // v is spacelike, s2 > 0
-    if (s2 <= 1e-18) return p.clone();
-    const s = Math.sqrt(s2) * t; // arc length travelled
-    const u = v.clone().multiplyScalar(1 / Math.sqrt(s2)); // unit spacelike
-    const a = Math.cosh(s / this.rho);
-    const b = this.rho * Math.sinh(s / this.rho);
-    return p.clone().multiplyScalar(a).addScaledVector(u, b);
+    return expQuadric(mink, -1, this.rho, p, v, t);
   }
 
   log(p: Point, q: Point): Tangent {
-    const d = this.distance(p, q);
-    if (d < 1e-12) return new Vector3();
-    const sh = this.rho * Math.sinh(d / this.rho);
-    const ch = Math.cosh(d / this.rho);
-    // unit spacelike direction u = (q - ch·p) / (ρ·sinh)
-    const u = q.clone().addScaledVector(p, -ch).multiplyScalar(1 / sh);
-    return u.multiplyScalar(d); // ‖v‖ = d
+    return logQuadric(mink, -1, this.rho, p, q);
   }
 
   geodesic(p: Point, q: Point): (t: number) => Point {
@@ -85,12 +74,7 @@ export class Hyperbolic2 implements Geometry, Symmetric<Point, Isometry>, PolarB
   }
 
   transvection(p: Point, v: Tangent, t = 1): Isometry {
-    const s2 = mink(v, v);
-    if (s2 <= 1e-18) return new Matrix3();
-    const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
-    const phi = (Math.sqrt(s2) * t) / this.rho; // rapidity
-    const e0 = p.clone().multiplyScalar(1 / this.rho); // unit timelike
-    return boost(e0, u, phi);
+    return transvection(mink, this.rho, p, v, t);
   }
 
   originMap(p: Point): Isometry {

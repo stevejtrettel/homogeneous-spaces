@@ -1,5 +1,6 @@
 import { Vector4, Matrix4 } from 'three';
-import { mink4, boost4 } from '../math/minkowski4';
+import { mink4 } from '../math/minkowski4';
+import { expQuadric4, logQuadric4, transvection4 } from '../math/quadric4';
 import { tangentSpanFromQuadric } from './tangents';
 import { givens4 } from '../math/rotation';
 import type { Symmetric, RevolutionMetric, Cylindrical } from './capabilities';
@@ -49,20 +50,11 @@ export class Hyperbolic3 implements Geometry<Vector4, Matrix4>, Symmetric<Vector
   }
 
   exp(p: Vector4, v: Vector4, t = 1): Vector4 {
-    const s2 = mink4(v, v);
-    if (s2 <= 1e-18) return p.clone();
-    const s = Math.sqrt(s2) * t;
-    const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
-    return p.clone().multiplyScalar(Math.cosh(s / this.rho)).addScaledVector(u, this.rho * Math.sinh(s / this.rho));
+    return expQuadric4(mink4, -1, this.rho, p, v, t);
   }
 
   log(p: Vector4, q: Vector4): Vector4 {
-    const d = this.distance(p, q);
-    if (d < 1e-12) return new Vector4();
-    const sh = this.rho * Math.sinh(d / this.rho);
-    const ch = Math.cosh(d / this.rho);
-    const u = q.clone().addScaledVector(p, -ch).multiplyScalar(1 / sh);
-    return u.multiplyScalar(d);
+    return logQuadric4(mink4, -1, this.rho, p, q);
   }
 
   geodesic(p: Vector4, q: Vector4): (t: number) => Vector4 {
@@ -75,12 +67,7 @@ export class Hyperbolic3 implements Geometry<Vector4, Matrix4>, Symmetric<Vector
   }
 
   transvection(p: Vector4, v: Vector4, t = 1): Matrix4 {
-    const s2 = mink4(v, v);
-    if (s2 <= 1e-18) return new Matrix4();
-    const u = v.clone().multiplyScalar(1 / Math.sqrt(s2));
-    const phi = (Math.sqrt(s2) * t) / this.rho;
-    const e0 = p.clone().multiplyScalar(1 / this.rho);
-    return boost4(e0, u, phi);
+    return transvection4(mink4, this.rho, p, v, t);
   }
 
   originMap(p: Vector4): Matrix4 {

@@ -1,6 +1,6 @@
 import { Vector3, Matrix3 } from 'three';
 import { mink } from '../math/minkowski';
-import { expQuadric, logQuadric, transvection } from '../math/lorentzQuadric';
+import { expQuadric, logQuadric, transvection } from '../math/quadric';
 import { tangentSpanFromQuadric } from './tangents';
 import { nullFrameFromMetric } from './frames';
 import type { Symmetric } from './capabilities';

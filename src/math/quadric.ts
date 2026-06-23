@@ -2,12 +2,16 @@ import { Vector3, Matrix3 } from 'three';
 
 /**
  * Geodesics and isometries on a constant-curvature quadric ⟨x,x⟩ = ε·ρ² in an
- * ambient bilinear form `Q` of Lorentzian signature. This is the shared engine
- * for de Sitter (Q = mink, ε = +1) and anti-de Sitter (Q = mink₂, ε = −1) — the
- * Lorentzian cousins of the sphere and hyperboloid. The one new feature versus
- * the Riemannian case is that `exp` branches on the CAUSAL CHARACTER of the
- * tangent: trig for one sign of ⟨v,v⟩, hyperbolic for the other, linear (a
- * straight line) for null.
+ * ambient bilinear form `Q` — the ONE engine behind every fixed-radius quadric
+ * geometry, Riemannian and Lorentzian alike:
+ *
+ *   sphere S²    Q = dot,   ε = +1      hyperboloid H²  Q = mink,  ε = −1
+ *   de Sitter dS Q = mink,  ε = +1      anti–de Sitter  Q = mink₂, ε = −1
+ *
+ * `exp` branches on the sign of λ = ε·⟨v,v⟩ — trig (λ>0), hyperbolic (λ<0), or a
+ * straight line (λ=0, the null case) — so the Riemannian closed forms (cos/sin,
+ * cosh/sinh) and the Lorentzian causal cases are all the same code path. The Q +
+ * ε pair is the only thing that distinguishes the families.
  */
 export type Form = (a: Vector3, b: Vector3) => number;
 
@@ -44,8 +48,9 @@ export function logQuadric(Q: Form, eps: number, rho: number, p: Vector3, q: Vec
 /**
  * The transvection (geodesic-flow isometry) translating along the geodesic
  * through `p` with tangent `v` by parameter `t`. It acts in the span(p, v) plane
- * as a rotation (same-sign frame) or boost (mixed signature), fixing the
- * complement — the Lorentzian analogue of `boost`/`planeRotation`.
+ * as a rotation (same-sign frame, e.g. the sphere) or a boost (mixed signature,
+ * e.g. the hyperboloid / de Sitter), fixing the complement — one isometry for
+ * every quadric family.
  */
 export function transvection(Q: Form, rho: number, p: Vector3, v: Vector3, t = 1): Matrix3 {
   const kv = Q(v, v);

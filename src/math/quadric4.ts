@@ -1,7 +1,7 @@
 import { Vector4, Matrix4 } from 'three';
 
 /**
- * The 4D analogue of lorentzQuadric.ts: geodesics, frames and isometries on a
+ * The 4D analogue of quadric.ts: geodesics, frames and isometries on a
  * constant-curvature quadric ⟨x,x⟩ = ε·ρ² in a Lorentzian ambient form `Q` on
  * R^4 — the engine for de Sitter dS₃ (Q = mink4, ε = +1) and anti-de Sitter AdS₃
  * (Q = mink2_4, ε = −1). Identical math to the 3-vector version, over Vector4.
