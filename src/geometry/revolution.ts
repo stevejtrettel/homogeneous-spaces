@@ -222,6 +222,143 @@ export function embeddableDomain<P, I>(
 }
 
 /**
+ * The de Sitter meridian of ANY rotationally-symmetric surface, integrated REGULARLY
+ * across the cosmological horizon — where `rotationalProfile`'s static chart breaks down
+ * (the lapse V = cs_k(r) → 0, so static time runs to infinity and the surface appears to
+ * neck off at the horizon rather than crossing it).
+ *
+ * Work on the meridian quotient of dS₃, which is the dS₂
+ *
+ *     −x₀² + x₁² + s² = ρ²,   ds²_ind = −dx₀² + dx₁² + ds²,
+ *
+ * with `s` the orbit radius and the axis `s = 0` the central observer's worldline. A
+ * surface a(u)²du² + b(u)²dθ² is realized by putting the orbit radius at s(u) = b(u) and
+ * demanding the meridian have arclength a(u)du. In the null coordinates
+ * `P = x₁ + x₀`, `Q = x₁ − x₀` (so `x₁² − x₀² = PQ`, and `−ẋ₀² + ẋ₁² = ṖQ̇`) that is
+ *
+ *     PQ = ρ² − b²  ≡ D(u),      ṖQ̇ = a² − b′²  ≡ E(u),
+ *
+ * whose derivative pair `ṖQ + PQ̇ = D′` solves to `Ṗ = (D′ ± √(D′² − 4DE)) / 2Q`,
+ * `Q̇ = E/Ṗ`. Nothing here divides by the lapse, so the integration sails through the
+ * horizon `s = ρ`.
+ *
+ * The discriminant is the whole story:
+ *
+ *     D′² − 4DE ≥ 0  ⟺  ρ²b′² ≥ a²(ρ² − b²)
+ *
+ * INSIDE the horizon (b < ρ) that is `r′² ≥ a²` rearranged — exactly what `embedsAt`
+ * tests, since r = ρ·arcsin(b/ρ) gives r′ = ρb′/√(ρ² − b²). BEYOND the horizon (b > ρ)
+ * the static chart has no r at all and `embedsAt` is simply false, while the
+ * discriminant carries straight on: that gap IS the horizon, and closing it is the point
+ * of this function. So the domain here is `deSitterDomain`, NOT `embeddableDomain` —
+ * feeding it the latter would stop the surface at the very wall it exists to cross.
+ *
+ * The discriminant vanishes at the TURNING CIRCLE, the hard rim where the meridian goes
+ * null; that is where the integration starts (gauge: x₀ = 0 there, so P = Q = √D).
+ *
+ * Returns `{u, s, t}` per step: the intrinsic parameter, the orbit radius b(u), and the
+ * timelike coordinate `t = −x₀` (negated so the surface flares to the FUTURE, matching
+ * the Minkowski and anti-de Sitter pictures continuously at k = 0).
+ */
+/** D′² − 4DE for the de Sitter meridian system: ≥ 0 exactly where the surface embeds. */
+function dsDiscriminant(surface: RotationalSurface, rho: number, u: number): number {
+  const h = 1e-6 * Math.max(1, Math.abs(u));
+  const bp = (surface.b(u + h) - surface.b(u - h)) / (2 * h);
+  const b = surface.b(u), a = surface.a(u);
+  return (-2 * b * bp) ** 2 - 4 * (rho * rho - b * b) * (a * a - bp * bp);
+}
+
+/**
+ * Does `surface` embed in de Sitter as a spacelike surface of revolution at `u`? Unlike
+ * `embedsAt`, this is HORIZON-BLIND: it is stated in the meridian quotient rather than
+ * the static chart, so it keeps answering for orbit radii beyond `b = ρ`, where the
+ * static chart has run out of coordinates.
+ */
+export function deSitterEmbedsAt(surface: RotationalSurface, rho: number, u: number): boolean {
+  return dsDiscriminant(surface, rho, u) >= 0;
+}
+
+/**
+ * The largest contiguous sub-interval of `[surface.uMin, surface.uMax]` that embeds in
+ * de Sitter, computed across the cosmological horizon. The de Sitter counterpart of
+ * `embeddableDomain`, which — being written in the static chart — stops AT the horizon
+ * and would report a coordinate wall as if it were the edge of the surface.
+ */
+export function deSitterDomain(
+  surface: RotationalSurface,
+  rho: number,
+  opts: { samples?: number } = {},
+): { uMin: number; uMax: number } | null {
+  const N = opts.samples ?? 512;
+  const { uMin, uMax } = surface;
+  const test = (u: number): boolean => deSitterEmbedsAt(surface, rho, u);
+  const us: number[] = [], valid: boolean[] = [];
+  for (let i = 0; i <= N; i++) {
+    us[i] = uMin + ((uMax - uMin) * i) / N;
+    valid[i] = test(us[i]);
+  }
+  let bestLo = -1, bestHi = -1, curLo = -1;
+  for (let i = 0; i <= N; i++) {
+    if (valid[i]) {
+      if (curLo < 0) curLo = i;
+      if (bestLo < 0 || i - curLo > bestHi - bestLo) { bestLo = curLo; bestHi = i; }
+    } else {
+      curLo = -1;
+    }
+  }
+  if (bestLo < 0) return null;
+  const lo = bestLo > 0 ? refineBoundary(us[bestLo], us[bestLo - 1], test) : us[bestLo];
+  const hi = bestHi < N ? refineBoundary(us[bestHi], us[bestHi + 1], test) : us[bestHi];
+  return { uMin: lo, uMax: hi };
+}
+
+export function deSitterMeridian(
+  surface: RotationalSurface,
+  rho: number,
+  uRim: number,
+  uEnd: number,
+  steps = 260,
+): Array<{ u: number; s: number; t: number }> {
+  const { a, b } = surface;
+  const bp = (u: number): number => {
+    const h = 1e-6 * Math.max(1, Math.abs(u));
+    return (b(u + h) - b(u - h)) / (2 * h);
+  };
+  const D = (u: number): number => rho * rho - b(u) ** 2;
+  const E = (u: number): number => a(u) ** 2 - bp(u) ** 2;
+  const Dp = (u: number): number => -2 * b(u) * bp(u);
+
+  const der = (u: number, _P: number, Q: number): [number, number] => {
+    const disc = Math.max(0, Dp(u) ** 2 - 4 * D(u) * E(u));
+    const P1 = (Dp(u) + Math.sqrt(disc)) / (2 * Q);
+    return [P1, E(u) / P1];
+  };
+
+  const x1Rim = Math.sqrt(Math.max(1e-9, D(uRim)));
+  let P = x1Rim, Q = x1Rim, u = uRim;
+  const out: Array<{ u: number; s: number; t: number }> = [];
+  const step = (uEnd - uRim) / steps;
+
+  for (let i = 0; i <= steps; i++) {
+    let x0 = (P - Q) / 2, x1 = (P + Q) / 2;
+    // Re-project onto the constraint each step: RK4 conserves it only to its own order,
+    // and a slow drift off the quadric shows up as a visibly wrong flare.
+    const m = -x0 * x0 + x1 * x1, target = D(u);
+    if (m > 1e-9) { const sc = Math.sqrt(Math.max(0, target) / m); x0 *= sc; x1 *= sc; }
+    out.push({ u, s: b(u), t: -x0 });
+
+    const [a1, b1] = der(u, P, Q);
+    const [a2, b2] = der(u + step / 2, P + (step / 2) * a1, Q + (step / 2) * b1);
+    const [a3, b3] = der(u + step / 2, P + (step / 2) * a2, Q + (step / 2) * b2);
+    const [a4, b4] = der(u + step, P + step * a3, Q + step * b3);
+    P += (step / 6) * (a1 + 2 * a2 + 2 * a3 + a4);
+    Q += (step / 6) * (b1 + 2 * b2 + 2 * b3 + b4);
+    u += step;
+  }
+  return out;
+}
+
+/**
  * The de Sitter meridian of the unit pseudosphere, integrated REGULARLY across the
  * cosmological horizon — where the static embedder (`rotationalProfile`) breaks down
  * (V = axial stretch → 0, infinite proper time). Works in null coordinates

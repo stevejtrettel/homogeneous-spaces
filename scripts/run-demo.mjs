@@ -11,10 +11,10 @@ if (!demo) {
   process.exit(1);
 }
 
-// Demos live in two sibling folders: talk/ (talk-specific) and demos/ (the
-// library showcase). Resolve the name against talk/ first, then demos/, so a
-// single `npm run dev <name>` (and `npm run talk <name>`) finds either.
-const dirs = ['talk', 'demos'];
+// Demos live in three sibling folders: labs/ (interactive, exportable), talk/
+// (talk-specific films) and demos/ (the library showcase). Resolve the name
+// against each in turn, so one `npm run dev <name>` finds any of them.
+const dirs = ['labs', 'talk', 'demos'];
 const dir = dirs.find((d) => existsSync(path.join(root, d, demo, 'main.ts')));
 if (!dir) {
   console.error(`Demo not found: ${dirs.map((d) => `${d}/${demo}/main.ts`).join(' or ')}`);
@@ -28,9 +28,9 @@ if (dirs.every((d) => existsSync(path.join(root, d, demo, 'main.ts')))) {
 // Vite reads the file fresh, so this behaves identically to editing it by hand.
 const indexPath = path.join(root, 'index.html');
 const html = readFileSync(indexPath, 'utf8');
-const scriptTagRe = /<script\s+type="module"\s+src="\/(?:talk|demos)\/[^"]+"><\/script>/;
+const scriptTagRe = /<script\s+type="module"\s+src="\/(?:labs|talk|demos)\/[^"]+"><\/script>/;
 if (!scriptTagRe.test(html)) {
-  console.error('Could not find <script type="module" src="/(talk|demos)/..."> in index.html');
+  console.error('Could not find <script type="module" src="/(labs|talk|demos)/..."> in index.html');
   process.exit(1);
 }
 writeFileSync(
