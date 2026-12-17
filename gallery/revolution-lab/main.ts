@@ -88,17 +88,14 @@ const cylMesh = new THREE.Mesh(
 );
 revStage.add(axisMesh, rimLo, rimHi, ballMesh, cylMesh);
 
-// The meridian, in its own small viewport (it does not swing when you orbit).
-const inset = createInset({ css: '', width: 270, height: 220, background: BACKGROUND, title: 'Meridian', cameraDistance: 9 });
+// The meridian, in its own small viewport (it does not swing when you orbit):
+// always in conformal coordinates, and wordless.
+const MERIDIAN_CHART: SliceChart = 'conformal';
+const inset = createInset({ css: '', width: 270, height: 220, background: BACKGROUND, title: '', cameraDistance: 9 });
+if (inset.slot.parentElement) inset.slot.parentElement.style.display = 'none';
 const slice = createSlicePanel();
 inset.stage.add(slice.group);
 const sliceFit = newFitState();
-const chartChips = chips<SliceChart>(
-  [{ value: 'fermi', label: 'Fermi' }, { value: 'conformal', label: 'Conformal' }, { value: 'embedded', label: 'Embedded' }],
-  state.chart as SliceChart,
-  (v) => { state.chart = v; commit(); },
-);
-inset.slot.appendChild(chartChips.el);
 
 // The intrinsic domain, for the one surface that is literally a patch of the UHP.
 const domain = createDomainView('uhp', { width: 300, height: 300 });
@@ -121,17 +118,16 @@ const bar = addBar(dock);
 interface Preset { id: string; label: string; state: Partial<LabState> }
 const PRESETS: Preset[] = [
   { id: '-', label: 'Examples', state: {} },
-  { id: 'pseudo-h3', label: 'Pseudosphere in H³: all of it', state: { surface: 'pseudosphere', family: 'spaceform', k: -1 } },
-  { id: 'tractricoid', label: 'Pseudosphere in E³: rim at u = 1', state: { surface: 'pseudosphere', family: 'spaceform', k: 0 } },
-  { id: 'pseudo-s3', label: 'Pseudosphere in S³: rim at u = √2', state: { surface: 'pseudosphere', family: 'spaceform', k: 1, p1: 2.2 } },
+  { id: 'pseudo-h3', label: 'Pseudosphere in H³', state: { surface: 'pseudosphere', family: 'spaceform', k: -1 } },
+  { id: 'tractricoid', label: 'Pseudosphere in E³', state: { surface: 'pseudosphere', family: 'spaceform', k: 0 } },
+  { id: 'pseudo-s3', label: 'Pseudosphere in S³', state: { surface: 'pseudosphere', family: 'spaceform', k: 1, p1: 2.2 } },
   { id: 'collar', label: 'Collar in H³', state: { surface: 'collar', family: 'spaceform', k: -1, p1: 0.5, p2: 2.5 } },
-  { id: 'collar-s3', label: 'Collar in S³: two rims', state: { surface: 'collar', family: 'spaceform', k: 1, p1: 0.5, p2: 2.5 } },
-  { id: 'bowl', label: 'Meridian as an embedded bowl', state: { surface: 'collar', family: 'spaceform', k: -0.4, chart: 'embedded', p1: 0.5, p2: 1.6 } },
-  { id: 'funnel', label: 'Black-hole optical funnel in E³', state: { surface: 'optical', family: 'spaceform', k: 0, p1: 0.1, p2: 12 } },
-  { id: 'funnel-hyp', label: 'Optical funnel, hyperbolic', state: { surface: 'optical', family: 'spaceform', k: -1, p1: 0.25, p2: 12 } },
+  { id: 'collar-s3', label: 'Collar in S³', state: { surface: 'collar', family: 'spaceform', k: 1, p1: 0.5, p2: 2.5 } },
+  { id: 'funnel', label: 'Optical funnel in E³', state: { surface: 'optical', family: 'spaceform', k: 0, p1: 0.1, p2: 12 } },
+  { id: 'funnel-hyp', label: 'Optical funnel in H³', state: { surface: 'optical', family: 'spaceform', k: -1, p1: 0.25, p2: 12 } },
   { id: 'prod', label: 'Pseudosphere in H² × ℝ', state: { surface: 'pseudosphere', family: 'product', k: -1 } },
-  { id: 'sphere-no', label: 'A sphere too big for S³', state: { surface: 'sphere', family: 'spaceform', k: 2, p1: 1.4 } },
-  { id: 'vase', label: 'Rippled vase, sweeping k', state: { surface: 'vase', family: 'spaceform', k: 0, animate: true } },
+  { id: 'sphere-no', label: 'Sphere too big for S³', state: { surface: 'sphere', family: 'spaceform', k: 2, p1: 1.4 } },
+  { id: 'vase', label: 'Rippled vase', state: { surface: 'vase', family: 'spaceform', k: 0, animate: true } },
 ];
 const presetSel = select(PRESETS.map((p) => ({ value: p.id, label: p.label })), '-', (id) => {
   const p = PRESETS.find((x) => x.id === id);
@@ -186,7 +182,6 @@ function syncControls(): void {
   familyChips.set(familyById(state.family).id);
   kRange.value = String(state.k);
   play.set(state.animate);
-  chartChips.set(state.chart as SliceChart);
   const knobs = [spec.p1, spec.p2];
   for (let i = 0; i < 2; i++) {
     const kb = knobs[i];
@@ -217,8 +212,6 @@ function rebuild(): void {
   kRead.textContent = `${fmtK(state.k)}`;
   const result = embed({ family: fam.id, k: state.k, spec, p1: state.p1, p2: state.p2, rows: Math.max(24, Math.round(state.rows)) });
   const wantDomain = spec.uhpDomain;
-  const spaceform = fam.id === 'spaceform';
-  chartChips.el.style.display = spaceform ? '' : 'none';
   const where = `${spec.label.toLowerCase()} (${curvatureNote(spec, state.p1).replace('-', '−')}) in ${spaceName(fam, state.k)}`;
 
   if (!result.emb) {
@@ -228,6 +221,7 @@ function rebuild(): void {
     domainCard.style.display = wantDomain && !isNarrow() ? '' : 'none';
     if (wantDomain) domain.setGeometry({ domain: null, uWindow: spec.window(state.p1, state.p2), color: PALETTE.slate, rimReal: false });
     const R = state.p1;
+    status.style.display = '';
     status.textContent = spec.id === 'sphere' && state.k * R * R > 1
       ? `No ${where}: its equator, of radius ${R.toFixed(2)}, is wider than any circle about an axis here (at most 1/√k = ${(1 / Math.sqrt(state.k)).toFixed(2)}).`
       : `No ${where}: ${result.reason}.`;
@@ -274,10 +268,8 @@ function rebuild(): void {
   // meridian inset
   inset.setVisible(true);
   slice.group.visible = true;
-  const embedded = emb.meridianKind === 'bowl' && state.chart === 'embedded';
-  slice.group.rotation.x = embedded ? -1.0 : 0;
-  slice.update(emb, { color: ink, chart: state.chart as SliceChart, grid: true });
-  inset.setTitle(emb.meridianKind !== 'bowl' ? 'Meridian, flat and isometric' : 'Meridian');
+  slice.group.rotation.x = 0;
+  slice.update(emb, { color: ink, chart: MERIDIAN_CHART, grid: true });
 
   domainCard.style.display = wantDomain && !isNarrow() ? '' : 'none';
   if (wantDomain) {
@@ -286,11 +278,9 @@ function rebuild(): void {
   }
 
   layout();
-  const rimText = emb.rimFirst && emb.rimLast
-    ? `rims at u\u00a0=\u00a0${num(emb.domain.uMin)} and ${num(emb.domain.uMax)}`
-    : emb.rimU !== null ? `rim at u\u00a0=\u00a0${num(emb.rimU)}` : 'the whole surface embeds';
-  const W = where.charAt(0).toUpperCase() + where.slice(1);
-  status.textContent = `${W}: ${rimText}.`;
+  // words only when the surface can't be built (that branch above says why)
+  status.textContent = '';
+  status.style.display = 'none';
 }
 
 function layout(): void {

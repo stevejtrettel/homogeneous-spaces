@@ -293,18 +293,31 @@ function layout(): void {
   const fovY = (app.camera.fov * Math.PI) / 180;
   const dist = app.camera.position.z;
   const halfH = Math.tan(fovY / 2) * dist, halfW = halfH * app.camera.aspect;
-  // wide: in a row; narrow: in a column
-  const pos: Array<[number, number]> = narrow
-    ? [[0, 3.8], [0, 0.25], [0, -3.3]]
-    : [[-3.55, 0.05], [0, 0.05], [3.55, 0.05]];
-  if (narrow) app.camera.position.z = 18.5; else app.camera.position.z = 9.5;
+  // wide: in a row; narrow: in a column laid out in screen space — the height above the controls cut
+  // into three slots, each a panel and, under it, its two caption lines, nothing overlapping
+  let pos: Array<[number, number]>;
+  if (narrow) {
+    const W = window.innerWidth, H = window.innerHeight;
+    const dockTop = (document.querySelector('.g-dock') as HTMLElement | null)?.getBoundingClientRect().top ?? H - 90;
+    const top = 14, avail = dockTop - 10 - top, slot = avail / 3, CAP = 44, GAP = 10;
+    const diam = Math.max(60, Math.min(slot - CAP - GAP, 0.78 * W));   // panel extent in px
+    const pxPerWorld = diam / (2 * 1.1 * SIZE);                       // the flat chart is ~1.1·SIZE half-wide
+    app.camera.position.z = H / (pxPerWorld * 2 * Math.tan(fovY / 2));
+    pos = [0, 1, 2].map((i) => {
+      const cy = top + i * slot + (slot - CAP - GAP - diam) / 2 + diam / 2;   // panel centre, px from the top
+      return [0, (H / 2 - cy) / pxPerWorld] as [number, number];
+    });
+  } else {
+    pos = [[-3.55, 0.05], [0, 0.05], [3.55, 0.05]];
+    app.camera.position.z = 9.5;
+  }
   app.camera.updateProjectionMatrix();
   panels.forEach((P, i) => {
     P.group.position.set(pos[i][0], pos[i][1], 0);
     const dz = app.camera.position.z;
     const hH = Math.tan(fovY / 2) * dz, hW = hH * app.camera.aspect;
     const sx = (0.5 + pos[i][0] / (2 * hW)) * window.innerWidth;
-    const syWorld = pos[i][1] - SIZE - 0.12;
+    const syWorld = pos[i][1] - 1.1 * SIZE - (narrow ? 0.02 : 0.12);
     const sy = (0.5 - syWorld / (2 * hH)) * window.innerHeight;
     P.caption.style.left = `${sx}px`;
     P.caption.style.top = `${sy}px`;

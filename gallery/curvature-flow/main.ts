@@ -484,7 +484,23 @@ const viewChips = chips<View>([{ value: 'chart', label: 'Chart' }, { value: 'sur
 const kRange = range({ min: -K0, max: K0, step: 0.01, value: k }, (v) => { k = v; playing = false; play.set(false); refresh(); });
 const kRead = label('', 'g-readout');
 const play = playButton(playing, (on) => { playing = on; if (on) phase = Math.asin(Math.max(-1, Math.min(1, k / K0))); });
-bar.append(sigChips.el, sep(), viewChips.el, sep(), cluster(label('k'), kRange, kRead, play.el));
+bar.append(viewChips.el, sep(), cluster(label('k'), kRange, kRead, play.el));
+
+// The signature gets its own switch, top centre: a segmented pill with both halves always visible,
+// so it reads as a choice between two kinds of geometry, not as one more view chip.
+const sigCss = document.createElement('style');
+sigCss.textContent = `
+  .cf-sig { position: fixed; left: 50%; top: 22px; transform: translateX(-50%); z-index: 12; display: flex; padding: 3px;
+    border-radius: 999px; border: 1px solid var(--g-border, #ddd9d2); background: var(--g-card, rgba(247,245,240,0.86)); backdrop-filter: blur(8px); }
+  .cf-sig .g-chip { min-width: 9.5em; font: 500 14px/1 'IBM Plex Sans', 'Helvetica Neue', sans-serif; padding: 8px 16px; text-align: center; }
+  @media (max-width: 640px) { .cf-sig { top: 14px; } .cf-sig .g-chip { min-width: 7.5em; font-size: 13px; padding: 7px 12px; } }`;
+document.head.appendChild(sigCss);
+const sigWrap = document.createElement('div');
+sigWrap.className = 'cf-sig';
+sigWrap.setAttribute('role', 'radiogroup');
+sigWrap.setAttribute('aria-label', 'signature');
+sigWrap.append(sigChips.el);
+document.body.appendChild(sigWrap);
 
 function spaceName(): string {
   const lor = sig === 'lor', three = view === 'space';
